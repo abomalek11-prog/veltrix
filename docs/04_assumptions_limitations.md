@@ -24,6 +24,7 @@
 - Pump failures are independent, so two pumps of a station can be down at once (a "double failure"). The tank then drains and customers lose supply. This is realistic, but emergency measures (temporary pumps, valve re-routing) are not modelled.
 - Leak events cover ~2% of supplied water. Real non-revenue water is often 10–30%, largely unreported background leakage, which is not modelled as a baseline.
 - No valves, no pipe network graph, and no transient (water-hammer) effects.
+- Measurement noise is Gaussian and can make physically non-negative signals (e.g. vibration RMS) read slightly negative. Real instruments clamp at 0. Validation flags these as `out_of_range` (1 such reading in `sim_v1`).
 
 ## Future realism improvements
 

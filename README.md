@@ -11,7 +11,7 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | Phase | Description | Status |
 |-------|-------------|--------|
 | 0 | Product & architecture design | Done |
-| 1 | Data simulator | Done: demand, hydraulics, sensors, scenarios (validation layer next) |
+| 1 | Data simulator & validation | Done |
 | 2 | ML modules | Planned |
 | 3 | DVC + MLflow | Planned |
 | 4 | API & testing | Planned |
@@ -30,6 +30,8 @@ py -3.11 -m venv .venv
 pip install -e ".[dev]"
 pytest
 python -m veltrix.simulator --config configs/simulator.yaml --out data/raw/sim_v1
+python -m veltrix.data.validate --dataset data/raw/sim_v1 --config configs/validation.yaml --out data/validated/sim_v1
+python -m veltrix.evaluation.quality_rules --validated data/validated/sim_v1 --truth data/raw/sim_v1/truth --out reports/quality_rules_sim_v1.json
 ```
 
 ## Documentation
@@ -38,4 +40,5 @@ python -m veltrix.simulator --config configs/simulator.yaml --out data/raw/sim_v
 - [Architecture](docs/02_architecture.md)
 - [Data model](docs/03_data_model.md)
 - [Assumptions & limitations](docs/04_assumptions_limitations.md)
+- [Data validation](docs/05_data_validation.md)
 - [Architecture decisions](docs/decisions/)

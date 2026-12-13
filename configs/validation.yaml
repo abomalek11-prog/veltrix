@@ -1,0 +1,19 @@
+# VELTRIX telemetry validation rules.
+# Ranges are PHYSICAL plausibility limits (what an instrument can sensibly
+# report), not "normal operating" limits. Unusual-but-possible values are the
+# anomaly detector's job, not validation's.
+
+expected_freq_minutes: 15
+
+metrics:
+  flow:        {min: -1.0, max: 2000, stuck_min_run: 8, stuck_ignore: [0.0]}  # m3/h; 0 = pump/zone idle
+  pressure:    {min: -1.0, max: 100,  stuck_min_run: 8}                       # m; ~0 is real when supply fails
+  tank_level:  {min: -0.1, max: 20,   stuck_min_run: 8}                       # m
+  power:       {min: -1.0, max: 500,  stuck_min_run: 8, stuck_ignore: [0.0]}  # kW
+  vibration:   {min: 0.0,  max: 50,   stuck_min_run: 8}                       # mm/s RMS
+  temperature: {min: -20,  max: 150,  stuck_min_run: 8}                       # degC
+
+# Per-sensor limits that are tighter than the metric default.
+sensor_overrides:
+  LT-T1: {max: 6.2}   # tank T1 is 6.0 m deep (+ margin for sensor noise)
+  LT-T2: {max: 7.2}   # tank T2 is 7.0 m deep

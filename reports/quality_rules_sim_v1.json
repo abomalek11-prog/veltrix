@@ -1,0 +1,30 @@
+{
+  "data": "SIMULATED (VELTRIX simulator); not evidence of real-world performance",
+  "stuck_rule": {
+    "reading_level": {
+      "true_positives": 9127,
+      "false_positives": 1,
+      "false_negatives": 458,
+      "precision": 0.9999,
+      "recall": 0.9522
+    },
+    "event_level": {
+      "events": 14,
+      "detected": 12,
+      "recall": 0.8571,
+      "detectable_events": 13,
+      "recall_on_detectable": 0.9231,
+      "missed_event_ids": [
+        "SENS-JT-P3-000",
+        "SENS-LT-T2-000"
+      ]
+    },
+    "false_positives_by_metric": {
+      "vibration": 1
+    }
+  },
+  "drift": {
+    "events": 11,
+    "noticed_by_rules": 3
+  }
+}

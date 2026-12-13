@@ -20,11 +20,21 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Generate a synthetic VELTRIX dataset.")
     parser.add_argument("--config", required=True, help="Path to simulator YAML config.")
     parser.add_argument("--out", required=True, help="Output folder for the dataset.")
+    parser.add_argument(
+        "--days",
+        type=int,
+        default=None,
+        help="Override the simulated duration. The effective config, including this "
+        "override, is stored in manifest.json, so the dataset stays reproducible.",
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     cfg = load_config(args.config)
+    if args.days is not None:
+        cfg = cfg.model_copy(update={"days": args.days})
+        cfg = type(cfg).model_validate(cfg.model_dump())  # re-run validation on the override
     logger.info("Config OK: seed=%s, days=%s, zones=%s", cfg.seed, cfg.days, len(cfg.zones))
 
     t0 = time.perf_counter()

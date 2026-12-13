@@ -1,0 +1,259 @@
+{
+  "data": "SIMULATED (VELTRIX simulator); not evidence of real-world performance",
+  "generated_at_utc": "2026-12-13T10:41:31+00:00",
+  "config": {
+    "dataset": "data/validated/sim_long",
+    "truth": "data/raw/sim_long",
+    "seed": 42,
+    "split": {
+      "val_start": "2028-01-01T00:00:00",
+      "test_start": "2029-01-01T00:00:00"
+    },
+    "alarm": {
+      "max_false_alarms_per_zone_month": 1.0,
+      "merge_gap_h": 3
+    },
+    "isolation_forest": {
+      "n_estimators": 200,
+      "max_samples": 512
+    }
+  },
+  "train_leak_hour_share": 0.2355,
+  "detectors": {
+    "flow_rule": {
+      "threshold_from_val": 0.14280763809268465,
+      "val": {
+        "episodes": 103,
+        "false_episodes": 40,
+        "episode_precision": 0.612,
+        "false_alarms_per_zone_month": 0.832,
+        "event_recall": 0.824,
+        "by_type": {
+          "leak_gradual": {
+            "events": 13,
+            "detected": 10,
+            "recall": 0.769,
+            "median_delay_h": 74.0
+          },
+          "leak_burst": {
+            "events": 4,
+            "detected": 4,
+            "recall": 1.0,
+            "median_delay_h": 1.4
+          }
+        },
+        "false_alarm_causes": {
+          "unexplained": 27,
+          "pump_event": 13
+        },
+        "hour_level_pr_auc": 0.3911818932726552,
+        "hour_level_base_rate": 0.2683
+      },
+      "test": {
+        "episodes": 107,
+        "false_episodes": 54,
+        "episode_precision": 0.495,
+        "false_alarms_per_zone_month": 1.132,
+        "event_recall": 0.92,
+        "by_type": {
+          "leak_gradual": {
+            "events": 11,
+            "detected": 9,
+            "recall": 0.818,
+            "median_delay_h": 131.8
+          },
+          "leak_burst": {
+            "events": 14,
+            "detected": 14,
+            "recall": 1.0,
+            "median_delay_h": 1.0
+          }
+        },
+        "false_alarm_causes": {
+          "unexplained": 37,
+          "sensor_fault": 11,
+          "pump_event": 6
+        },
+        "hour_level_pr_auc": 0.3168966242939443,
+        "hour_level_base_rate": 0.1998
+      }
+    },
+    "mnf_rule": {
+      "threshold_from_val": 0.10035842293906794,
+      "val": {
+        "episodes": 89,
+        "false_episodes": 48,
+        "episode_precision": 0.461,
+        "false_alarms_per_zone_month": 0.998,
+        "event_recall": 0.765,
+        "by_type": {
+          "leak_gradual": {
+            "events": 13,
+            "detected": 11,
+            "recall": 0.846,
+            "median_delay_h": 130.2
+          },
+          "leak_burst": {
+            "events": 4,
+            "detected": 2,
+            "recall": 0.5,
+            "median_delay_h": 5.0
+          }
+        },
+        "false_alarm_causes": {
+          "pump_event": 25,
+          "unexplained": 21,
+          "comm_loss": 2
+        },
+        "hour_level_pr_auc": 0.5873469737141732,
+        "hour_level_base_rate": 0.2683
+      },
+      "test": {
+        "episodes": 118,
+        "false_episodes": 69,
+        "episode_precision": 0.415,
+        "false_alarms_per_zone_month": 1.446,
+        "event_recall": 0.72,
+        "by_type": {
+          "leak_gradual": {
+            "events": 11,
+            "detected": 10,
+            "recall": 0.909,
+            "median_delay_h": 97.9
+          },
+          "leak_burst": {
+            "events": 14,
+            "detected": 8,
+            "recall": 0.571,
+            "median_delay_h": 3.8
+          }
+        },
+        "false_alarm_causes": {
+          "unexplained": 50,
+          "pump_event": 13,
+          "sensor_fault": 5,
+          "comm_loss": 1
+        },
+        "hour_level_pr_auc": 0.46068993983819523,
+        "hour_level_base_rate": 0.1998
+      }
+    },
+    "combined_rule": {
+      "threshold_from_val": 2.564906286606448,
+      "val": {
+        "episodes": 121,
+        "false_episodes": 45,
+        "episode_precision": 0.628,
+        "false_alarms_per_zone_month": 0.936,
+        "event_recall": 0.824,
+        "by_type": {
+          "leak_gradual": {
+            "events": 13,
+            "detected": 10,
+            "recall": 0.769,
+            "median_delay_h": 74.0
+          },
+          "leak_burst": {
+            "events": 4,
+            "detected": 4,
+            "recall": 1.0,
+            "median_delay_h": 1.4
+          }
+        },
+        "false_alarm_causes": {
+          "unexplained": 30,
+          "pump_event": 15
+        },
+        "hour_level_pr_auc": 0.5370420434938613,
+        "hour_level_base_rate": 0.2683
+      },
+      "test": {
+        "episodes": 109,
+        "false_episodes": 52,
+        "episode_precision": 0.523,
+        "false_alarms_per_zone_month": 1.09,
+        "event_recall": 0.92,
+        "by_type": {
+          "leak_gradual": {
+            "events": 11,
+            "detected": 9,
+            "recall": 0.818,
+            "median_delay_h": 131.8
+          },
+          "leak_burst": {
+            "events": 14,
+            "detected": 14,
+            "recall": 1.0,
+            "median_delay_h": 1.0
+          }
+        },
+        "false_alarm_causes": {
+          "unexplained": 37,
+          "sensor_fault": 9,
+          "pump_event": 6
+        },
+        "hour_level_pr_auc": 0.41072563639781173,
+        "hour_level_base_rate": 0.1998
+      }
+    },
+    "isolation_forest": {
+      "threshold_from_val": 0.5784964675880072,
+      "val": {
+        "episodes": 80,
+        "false_episodes": 48,
+        "episode_precision": 0.4,
+        "false_alarms_per_zone_month": 0.998,
+        "event_recall": 0.588,
+        "by_type": {
+          "leak_gradual": {
+            "events": 13,
+            "detected": 6,
+            "recall": 0.462,
+            "median_delay_h": 154.1
+          },
+          "leak_burst": {
+            "events": 4,
+            "detected": 4,
+            "recall": 1.0,
+            "median_delay_h": 0.4
+          }
+        },
+        "false_alarm_causes": {
+          "unexplained": 33,
+          "pump_event": 15
+        },
+        "hour_level_pr_auc": 0.3072646864523952,
+        "hour_level_base_rate": 0.2683
+      },
+      "test": {
+        "episodes": 112,
+        "false_episodes": 76,
+        "episode_precision": 0.321,
+        "false_alarms_per_zone_month": 1.593,
+        "event_recall": 0.88,
+        "by_type": {
+          "leak_gradual": {
+            "events": 11,
+            "detected": 8,
+            "recall": 0.727,
+            "median_delay_h": 221.9
+          },
+          "leak_burst": {
+            "events": 14,
+            "detected": 14,
+            "recall": 1.0,
+            "median_delay_h": 0.5
+          }
+        },
+        "false_alarm_causes": {
+          "unexplained": 49,
+          "sensor_fault": 17,
+          "pump_event": 9,
+          "comm_loss": 1
+        },
+        "hour_level_pr_auc": 0.23328540535090372,
+        "hour_level_base_rate": 0.1998
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+# Module B: leak detection experiment.
+
+# A LONGER simulation than Module A's: 2 years held only ~3 leaks in the test
+# period, too few to tell detectors apart. Same simulator config and seed,
+# 6 years (2024-2029):
+#   python -m veltrix.simulator --config configs/simulator.yaml --days 2190 --out data/raw/sim_long
+dataset: data/validated/sim_long   # validated telemetry (detector inputs)
+truth: data/raw/sim_long           # simulator output: truth/ and manifest, for EVALUATION only
+seed: 42
+
+split:                             # train 2024-2027, val 2028, test 2029
+  val_start: "2028-01-01"
+  test_start: "2029-01-01"
+
+alarm:
+  # Operational budget: at most 1 false alarm episode per zone per month.
+  # Thresholds are chosen on VALIDATION to meet it, then frozen for test.
+  max_false_alarms_per_zone_month: 1.0
+  merge_gap_h: 3
+
+isolation_forest:
+  n_estimators: 200
+  max_samples: 512

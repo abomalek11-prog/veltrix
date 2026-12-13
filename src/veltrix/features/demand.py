@@ -32,8 +32,13 @@ def hourly_zone_flow(validated: pd.DataFrame, sensors: pd.DataFrame) -> pd.DataF
     An hour with fewer than 2 trusted readings becomes NaN: a mean of one
     reading is too noisy to use as a training target.
     """
-    zone_flow = sensors[(sensors["asset_type"] == "zone") & (sensors["metric"] == "flow")]
-    sensor_to_zone = dict(zip(zone_flow["sensor_id"], zone_flow["asset_id"], strict=True))
+    return hourly_zone_metric(validated, sensors, "flow")
+
+
+def hourly_zone_metric(validated: pd.DataFrame, sensors: pd.DataFrame, metric: str) -> pd.DataFrame:
+    """Hourly mean of one zone-level metric (flow, pressure) from trusted readings."""
+    zone_sensors = sensors[(sensors["asset_type"] == "zone") & (sensors["metric"] == metric)]
+    sensor_to_zone = dict(zip(zone_sensors["sensor_id"], zone_sensors["asset_id"], strict=True))
 
     df = validated[validated["sensor_id"].astype(str).isin(sensor_to_zone)].copy()
     df["zone"] = df["sensor_id"].astype(str).map(sensor_to_zone)

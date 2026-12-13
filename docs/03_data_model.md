@@ -25,7 +25,7 @@ Source --> Pump --> Pipe --> Tank --> Zone --> Consumption
 
 | Column | Type | Notes |
 |--------|------|-------|
-| `timestamp` | datetime (UTC) | 15-minute resolution in the MVP |
+| `timestamp` | datetime (naive, network local time) | 15-minute resolution in the MVP; DST is ignored for now |
 | `sensor_id` | string | FK → Sensor |
 | `metric` | enum | `flow`, `pressure`, `tank_level`, `vibration`, `temperature`, `power` |
 | `value` | float \| null | null = missing reading |

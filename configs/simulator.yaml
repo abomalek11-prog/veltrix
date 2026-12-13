@@ -1,0 +1,27 @@
+# VELTRIX simulator configuration (MVP network).
+# Same file + same seed => identical dataset.
+
+seed: 42
+start: "2024-01-01T00:00:00"
+days: 730            # two simulated years
+freq_minutes: 15
+
+zones:
+  - zone_id: Z1
+    type: residential
+    base_demand_m3h: 120
+  - zone_id: Z2
+    type: residential
+    base_demand_m3h: 85
+  - zone_id: Z3
+    type: commercial
+    base_demand_m3h: 60
+  - zone_id: Z4
+    type: industrial
+    base_demand_m3h: 150
+
+demand:
+  seasonal_amplitude: 0.15
+  seasonal_peak_day: 200   # mid-July (northern hemisphere summer)
+  noise_std: 0.05
+  noise_autocorr: 0.9

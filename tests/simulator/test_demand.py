@@ -20,6 +20,7 @@ def demand() -> pd.DataFrame:
 
 # --- Structure ------------------------------------------------------------
 
+
 def test_shape_and_regular_index(demand):
     assert demand.shape == (364 * 96, 3)  # 96 steps of 15 min per day
     assert list(demand.columns) == ["R", "C", "I"]
@@ -32,6 +33,7 @@ def test_no_missing_or_negative_values(demand):
 
 
 # --- Reproducibility ------------------------------------------------------
+
 
 def test_same_seed_same_data():
     a = generate_true_demand(make_cfg(seed=1, days=14))
@@ -53,6 +55,7 @@ def test_adding_a_zone_does_not_change_existing_zones():
 
 
 # --- Physical plausibility ------------------------------------------------
+
 
 @pytest.mark.parametrize("zone_type", list(ZoneType))
 def test_daily_profile_has_mean_one(zone_type):

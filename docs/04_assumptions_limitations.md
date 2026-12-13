@@ -10,9 +10,9 @@
 3a. **Pumps** run at their rated flow when ON (no pump curve yet) and are controlled by tank level with hysteresis (start/stop thresholds). Power = ρ·g·Q·H/η.
 3b. **The analysis is demand-driven (DDA):** zones receive their full demand whenever the tank has water, regardless of pressure. A pressure-driven model (PDA), where low pressure reduces delivered flow, is not implemented.
 4. **Demand** follows daily and weekly cycles plus seasonal variation and noise.
-5. **Leaks** are modelled as extra flow plus a local pressure drop, with randomised magnitude and duration.
-6. **Pump degradation** is modelled as a gradual rise in vibration and temperature and a fall in efficiency before failure.
-7. **Sensors** add Gaussian relative and absolute error, a low-value cutoff (flow/power read 0 near zero), and quantisation to a fixed resolution. Errors are independent over time: no sensor drift or bias yet (planned as `sensor_fault` scenarios).
+5. **Leaks** are extra outflow inside a zone, downstream of the zone inlet meter, so tank outflow and the zone flow meter see them but consumption does not. The pressure drop emerges from higher pipe friction. Gradual leaks ramp up linearly then persist until repair; bursts appear at full size. Leak flow is constant, not pressure-dependent (real leaks follow an orifice law, Q ∝ p^0.5–1.5).
+6. **Pump degradation**: health falls as 1 − progress² (accelerating P-F curve) over a random period, then the pump fails and is unavailable during repair, after which it is as new (renewal process). Vibration, bearing temperature (1-hour thermal lag) and power per unit flow rise with wear, and are visible only while the pump runs. Degradation progresses in calendar time, not running hours. Pump stations rotate duty/standby roles weekly.
+7. **Sensors** add Gaussian relative and absolute error, a low-value cutoff (flow/power read 0 near zero), and quantisation to a fixed resolution. Faults: `sensor_stuck` (output frozen, exactly constant) and `sensor_drift` (bias growing linearly to a random fraction of the sensor's mean value).
 8. **Missing data** has two mechanisms: isolated random dropouts (independent per reading), and communication outages per site (Poisson arrivals, exponential durations) that silence all of a site's sensors. Outages are recorded in `scenario_events` as `comm_loss`.
 
 ## Limitations
@@ -20,8 +20,9 @@
 - **Model performance on simulated data is not evidence of real-world performance.** All reported metrics are labelled "simulated".
 - Models may learn regularities of the generator rather than physics. We mitigate this with randomised scenario parameters and held-out parameter ranges at test time.
 - There is no spatial pressure propagation, so leak localisation is limited to the zone level.
-- Pump failures are rare by design, so metrics can have high variance and are reported with that caveat.
-- The standby pump (P2) almost never runs in normal operation. Real utilities often rotate duty pumps to balance wear. This is not modelled yet, and it matters for Module C because a pump with no running hours produces little degradation signal.
+- The pump failure rate (1.5 per pump per year) is deliberately **higher than real fleets** (~0.2–0.5) to obtain enough failures. Even so, two simulated years contain only ~9 failures, so Module C metrics will have high variance. Base rates in this data are not realistic.
+- Pump failures are independent, so two pumps of a station can be down at once (a "double failure"). The tank then drains and customers lose supply. This is realistic, but emergency measures (temporary pumps, valve re-routing) are not modelled.
+- Leak events cover ~2% of supplied water. Real non-revenue water is often 10–30%, largely unreported background leakage, which is not modelled as a baseline.
 - No valves, no pipe network graph, and no transient (water-hammer) effects.
 
 ## Future realism improvements

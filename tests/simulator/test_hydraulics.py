@@ -31,6 +31,7 @@ def undersized() -> tuple[HydraulicState, float]:
 
 # --- Conservation laws -----------------------------------------------------
 
+
 @pytest.mark.parametrize("scenario", ["normal", "undersized"])
 def test_tank_mass_balance_is_exact(scenario, request):
     state, dt_h = request.getfixturevalue(scenario)
@@ -55,6 +56,7 @@ def test_supplied_never_exceeds_demand(undersized):
 
 
 # --- Normal operation ------------------------------------------------------
+
 
 def test_normal_operation_meets_all_demand(normal):
     state, _ = normal
@@ -97,6 +99,7 @@ def test_power_only_when_pump_runs(normal):
 
 # --- Failure behaviour -----------------------------------------------------
 
+
 def test_undersized_pump_causes_unmet_demand_and_zero_pressure(undersized):
     state, _ = undersized
     unmet = state.zone_supplied_m3h < state.zone_demand_m3h - 1e-9
@@ -121,11 +124,19 @@ def test_project_network_meets_demand_and_service_pressure(project):
     assert project.zone_pressure_m.min().min() >= MIN_SERVICE_PRESSURE_M
 
 
-def test_project_lead_pumps_are_sensibly_sized(project):
-    # A lead pump running ~100% of the time is undersized; <20% is oversized.
+def test_project_pump_stations_are_sensibly_sized(project):
+    # Fraction of time each station has at least one pump running.
+    # ~100% means the station can't keep up; <20% means it is oversized.
+    on = project.pump_on
+    for pumps in (["P1", "P2"], ["P3", "P4"]):
+        running = on[pumps].any(axis=1).mean()
+        assert 0.2 < running < 0.85, (pumps, running)
+
+
+def test_project_rotation_shares_running_hours(project):
+    # With weekly rotation, standby pumps get real running hours too.
     duty = project.pump_on.mean()
-    for p in ("P1", "P3"):
-        assert 0.2 < duty[p] < 0.85, duty.to_dict()
+    assert (duty > 0.15).all(), duty.to_dict()
 
 
 def test_hydraulics_is_deterministic():

@@ -5,6 +5,7 @@ Output layout (one folder per generated dataset):
     <out_dir>/
         telemetry.parquet        model INPUTS  (what SCADA recorded)
         sensors.parquet          sensor metadata
+        maintenance_log.parquet  operational records (usable with point-in-time joins)
         manifest.json            lineage: config hash, seed, code version, row counts
         truth/
             scenario_events.parquet   ground-truth events -> LABELS only
@@ -30,7 +31,8 @@ from veltrix.simulator.config import SimulationConfig
 from veltrix.simulator.demand import generate_true_demand
 from veltrix.simulator.events import events_to_frame
 from veltrix.simulator.hydraulics import HydraulicState, simulate_hydraulics
-from veltrix.simulator.sensors import generate_telemetry
+from veltrix.simulator.scenarios import plan_scenarios
+from veltrix.simulator.sensors import build_sensor_registry, generate_telemetry
 
 
 @dataclass(frozen=True)
@@ -38,14 +40,25 @@ class SimulatedDataset:
     telemetry: pd.DataFrame
     sensors: pd.DataFrame
     events: pd.DataFrame
+    maintenance_log: pd.DataFrame
     state: HydraulicState
 
 
 def generate_dataset(cfg: SimulationConfig) -> SimulatedDataset:
-    demand = generate_true_demand(cfg)
-    state = simulate_hydraulics(cfg, demand)
-    telemetry, sensors, events = generate_telemetry(cfg, state)
-    return SimulatedDataset(telemetry, sensors, events_to_frame(events), state)
+    consumption = generate_true_demand(cfg)
+    sensor_ids = [s.sensor_id for s in build_sensor_registry(cfg)]
+    plan = plan_scenarios(cfg, consumption.index, sensor_ids)
+
+    state = simulate_hydraulics(
+        cfg,
+        consumption,
+        leak=plan.leak_m3h,
+        pump_health=plan.pump_health,
+        pump_available=plan.pump_available,
+    )
+    telemetry, sensors, outages = generate_telemetry(cfg, state, plan.sensor_faults)
+    events = events_to_frame(plan.events + outages)
+    return SimulatedDataset(telemetry, sensors, events, plan.maintenance_log, state)
 
 
 def state_to_frame(state: HydraulicState) -> pd.DataFrame:
@@ -79,6 +92,7 @@ def save_dataset(ds: SimulatedDataset, cfg: SimulationConfig, out_dir: str | Pat
 
     ds.telemetry.to_parquet(out / "telemetry.parquet", index=False)
     ds.sensors.to_parquet(out / "sensors.parquet", index=False)
+    ds.maintenance_log.to_parquet(out / "maintenance_log.parquet", index=False)
     ds.events.to_parquet(out / "truth" / "scenario_events.parquet", index=False)
     state_to_frame(ds.state).to_parquet(out / "truth" / "state.parquet")
 
@@ -92,7 +106,9 @@ def save_dataset(ds: SimulatedDataset, cfg: SimulationConfig, out_dir: str | Pat
             "telemetry": len(ds.telemetry),
             "sensors": len(ds.sensors),
             "scenario_events": len(ds.events),
+            "maintenance_log": len(ds.maintenance_log),
         },
+        "events_by_type": ds.events["type"].value_counts().sort_index().to_dict(),
         "time_range": {
             "start": str(ds.telemetry["timestamp"].min()),
             "end": str(ds.telemetry["timestamp"].max()),

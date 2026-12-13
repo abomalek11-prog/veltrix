@@ -28,8 +28,8 @@ Raw telemetry, exactly as the simulator's sensor layer emits it:
 | Column | Type | Notes |
 |--------|------|-------|
 | `timestamp` | datetime (naive, network local time) | 15-minute resolution in the MVP; DST is ignored for now |
-| `sensor_id` | category | FK → `sensors` (ISA-style tags: `FT`=flow, `PT`=pressure, `LT`=level, `JT`=power) |
-| `metric` | category | `flow`, `pressure`, `tank_level`, `power` (`vibration` and `temperature` come with pump scenarios) |
+| `sensor_id` | category | FK → `sensors` (ISA-style tags: `FT`=flow, `PT`=pressure, `LT`=level, `JT`=power, `VT`=vibration, `TT`=temperature) |
+| `metric` | category | `flow`, `pressure`, `tank_level`, `power`, `vibration`, `temperature` |
 | `value` | float \| null | null = missing reading (dropout or communication outage) |
 
 `quality_flag` is **not** in raw telemetry. It is added by our **validation layer** (`ok`, `missing`, `out_of_range`, `stuck`), using rules that can also run on real production data. It is never copied from simulator ground truth. Long format means new sensors or metrics need no schema change; data is pivoted to wide format for modelling.
@@ -48,10 +48,10 @@ Raw telemetry, exactly as the simulator's sensor layer emits it:
 | Column | Type | Notes |
 |--------|------|-------|
 | `event_id` | string | |
-| `type` | enum | `comm_loss` (implemented); `leak_gradual`, `leak_burst`, `pump_degradation`, `pump_failure`, `sensor_fault` (planned) |
-| `asset_id` | string | Affected asset |
+| `type` | enum | `leak_gradual`, `leak_burst`, `pump_degradation`, `pump_failure`, `sensor_stuck`, `sensor_drift`, `comm_loss` |
+| `asset_id` | string | Affected asset: zone for leaks, pump for pump events, **sensor_id** for sensor faults, site for `comm_loss` |
 | `start`, `end` | datetime | `start` inclusive, `end` exclusive |
-| `magnitude` | float | Scenario-specific (e.g., leak flow in m³/h) |
+| `magnitude` | float | Leaks: peak leak flow (m³/h). `sensor_drift`: signed final drift as a fraction of the sensor's mean \|value\|. Otherwise null. |
 
 ### `maintenance_log` (an operational record; it would exist in reality)
 
@@ -59,7 +59,7 @@ Raw telemetry, exactly as the simulator's sensor layer emits it:
 |--------|------|-------|
 | `pump_id` | string | |
 | `date` | date | |
-| `action` | enum | `inspection`, `repair`, `replacement` |
+| `action` | enum | `inspection`, `repair` |
 | `failure` | bool | Whether this entry records a failure |
 
 Past maintenance entries are valid features (an operator knows them). Using them for training requires a point-in-time join: only entries **before** the prediction time.
@@ -79,8 +79,13 @@ Produced by `python -m veltrix.simulator --config <yaml> --out <dir>`:
 <dir>/
   telemetry.parquet          model inputs
   sensors.parquet            sensor metadata
+  maintenance_log.parquet    operational records (point-in-time joins only)
   manifest.json              lineage: config + SHA-256, seed, git commit, row counts
   truth/
     scenario_events.parquet  labels only, never features
-    state.parquet            true physical state, for evaluation/QA only, never features
+    state.parquet            true physical state (incl. consumption, leak flow, pump health), for evaluation/QA only, never features
 ```
+
+### A note on `pump_degradation` and censoring
+
+A `pump_degradation` event runs from degradation onset to failure. If the simulation ends before the failure, the event is cut at the horizon and has no matching `pump_failure`. That is **right-censoring**: we know the pump was degrading but not when it would have failed. Labels and evaluation must treat censored windows explicitly, not as "no failure".

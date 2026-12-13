@@ -3,7 +3,8 @@
 #
 # Topology:
 #   Source --P1, P2--> T1 --gravity--> Z1, Z2
-#   Source --P3------> T2 --gravity--> Z3, Z4
+#   Source --P3, P4--> T2 --gravity--> Z3, Z4
+# Each station has a duty pump and a standby; roles rotate weekly.
 
 seed: 42
 start: "2024-01-01T00:00:00"
@@ -15,13 +16,16 @@ tanks:
     capacity_m3: 3000
     max_level_m: 6.0
     initial_level_frac: 0.7
+    pump_rotation_days: 7
   - tank_id: T2
     capacity_m3: 3500
     max_level_m: 7.0
     initial_level_frac: 0.7
+    pump_rotation_days: 7
 
 pumps:
-  # T1 has a lead/lag pair: P1 runs first, P2 only joins when the level is low.
+  # Lead/standby pairs. The threshold sets below rotate between the two pumps
+  # of a tank every `pump_rotation_days`.
   - pump_id: P1
     tank_id: T1
     rated_flow_m3h: 270
@@ -40,6 +44,12 @@ pumps:
     rated_head_m: 50
     start_level_frac: 0.45
     stop_level_frac: 0.95
+  - pump_id: P4
+    tank_id: T2
+    rated_flow_m3h: 400
+    rated_head_m: 50
+    start_level_frac: 0.25
+    stop_level_frac: 0.85
 
 zones:
   - zone_id: Z1
@@ -81,6 +91,35 @@ sensors:
     pressure:   {relative_std: 0.0,  absolute_std: 0.15, resolution: 0.01}   # m
     tank_level: {relative_std: 0.0,  absolute_std: 0.01, resolution: 0.01}   # m
     power:      {relative_std: 0.01, absolute_std: 0.2,  resolution: 0.1, low_cutoff: 1.0}  # kW
+    vibration:  {relative_std: 0.05, absolute_std: 0.05, resolution: 0.01}   # mm/s RMS
+    temperature: {relative_std: 0.0, absolute_std: 0.3,  resolution: 0.1}    # degC
   dropout_prob: 0.002        # isolated lost readings
   outage_rate_per_30d: 0.5   # communication outages per site
   outage_mean_hours: 3.0
+
+# Scenarios: what goes wrong. Every parameter is drawn from a [min, max] range.
+scenarios:
+  leak_gradual:                   # background leak, grows slowly, found late
+    rate_per_zone_per_year: 3
+    magnitude_frac: [0.03, 0.15]  # leak flow / zone base demand
+    ramp_days: [3, 20]
+    duration_days: [10, 60]
+  leak_burst:                     # pipe burst: large, sudden, repaired fast
+    rate_per_zone_per_year: 2
+    magnitude_frac: [0.2, 0.6]
+    ramp_days: [0, 0]
+    duration_days: [0.08, 1.0]    # ~2 hours to 1 day
+  pump_failure:
+    # Deliberately HIGHER than real fleets (~0.2-0.5/yr) so two simulated years
+    # contain enough failures to learn from. This inflates the positive rate.
+    rate_per_pump_per_year: 1.5
+    degradation_days: [14, 60]
+    repair_days: [1, 4]
+  sensor_fault:
+    rate_per_sensor_per_year: 0.5
+    stuck_share: 0.5
+    duration_days: [1, 14]
+    drift_total_frac: [0.05, 0.2]
+
+maintenance:
+  inspection_interval_days: 90

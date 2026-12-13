@@ -11,9 +11,17 @@ from __future__ import annotations
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
+from typing import Annotated
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 class ZoneType(StrEnum):
@@ -31,11 +39,29 @@ class _StrictModel(BaseModel):
 _ID_PATTERN = r"^[A-Za-z0-9_-]+$"
 
 
+def _check_interval(v: tuple[float, float]) -> tuple[float, float]:
+    low, high = v
+    if low < 0 or low > high:
+        raise ValueError(f"Invalid range {v}: need 0 <= min <= max")
+    return v
+
+
+# A [min, max] range. Scenario parameters are sampled uniformly from it, so
+# no two leaks look identical (models must not memorise one leak "shape").
+Interval = Annotated[tuple[float, float], AfterValidator(_check_interval)]
+
+
 class TankConfig(_StrictModel):
     tank_id: str = Field(pattern=_ID_PATTERN)
     capacity_m3: float = Field(gt=0)
     max_level_m: float = Field(gt=0, description="Water depth when the tank is full.")
     initial_level_frac: float = Field(default=0.7, ge=0, le=1)
+    pump_rotation_days: int = Field(
+        default=0,
+        ge=0,
+        description="Rotate lead/standby roles among this tank's pumps every N days "
+        "(0 = never). Rotation spreads wear, as utilities do in practice.",
+    )
 
 
 class PumpConfig(_StrictModel):
@@ -90,6 +116,8 @@ class Metric(StrEnum):
     PRESSURE = "pressure"  # m (metres of water column)
     TANK_LEVEL = "tank_level"  # m
     POWER = "power"  # kW
+    VIBRATION = "vibration"  # mm/s RMS (ISO 10816 velocity)
+    TEMPERATURE = "temperature"  # degC (pump bearing)
 
 
 class MetricNoise(_StrictModel):
@@ -122,6 +150,8 @@ def _default_noise() -> dict[Metric, MetricNoise]:
         Metric.POWER: MetricNoise(
             relative_std=0.01, absolute_std=0.2, resolution=0.1, low_cutoff=1.0
         ),
+        Metric.VIBRATION: MetricNoise(relative_std=0.05, absolute_std=0.05, resolution=0.01),
+        Metric.TEMPERATURE: MetricNoise(absolute_std=0.3, resolution=0.1),
     }
 
 
@@ -144,6 +174,48 @@ class SensorsConfig(_StrictModel):
         return v
 
 
+class LeakConfig(_StrictModel):
+    rate_per_zone_per_year: float = Field(default=0.0, ge=0)
+    magnitude_frac: Interval = Field(description="Leak flow as a fraction of zone base demand.")
+    ramp_days: Interval = Field(description="Time for the leak to grow to full size.")
+    duration_days: Interval = Field(description="Time from leak start until repair.")
+
+
+class PumpFailureConfig(_StrictModel):
+    rate_per_pump_per_year: float = Field(default=0.0, ge=0)
+    degradation_days: Interval = (14.0, 60.0)
+    repair_days: Interval = (1.0, 4.0)
+
+
+class SensorFaultConfig(_StrictModel):
+    rate_per_sensor_per_year: float = Field(default=0.0, ge=0)
+    stuck_share: float = Field(
+        default=0.5, ge=0, le=1, description="Share of faults that are 'stuck'; the rest drift."
+    )
+    duration_days: Interval = (1.0, 14.0)
+    drift_total_frac: Interval = Field(
+        default=(0.05, 0.2),
+        description="Drift at the end of the fault, as a fraction of the sensor's mean |value|.",
+    )
+
+
+class ScenariosConfig(_StrictModel):
+    """All rates default to 0: scenarios are opt-in, so a bare config is 'healthy network'."""
+
+    leak_gradual: LeakConfig = LeakConfig(
+        magnitude_frac=(0.03, 0.15), ramp_days=(3.0, 20.0), duration_days=(10.0, 60.0)
+    )
+    leak_burst: LeakConfig = LeakConfig(
+        magnitude_frac=(0.2, 0.6), ramp_days=(0.0, 0.0), duration_days=(2 / 24, 1.0)
+    )
+    pump_failure: PumpFailureConfig = PumpFailureConfig()
+    sensor_fault: SensorFaultConfig = SensorFaultConfig()
+
+
+class MaintenanceConfig(_StrictModel):
+    inspection_interval_days: int = Field(default=90, ge=0, description="0 = no inspections.")
+
+
 class SimulationConfig(_StrictModel):
     seed: int = Field(ge=0)
     start: datetime
@@ -154,6 +226,8 @@ class SimulationConfig(_StrictModel):
     zones: list[ZoneConfig] = Field(min_length=1)
     demand: DemandConfig = DemandConfig()
     sensors: SensorsConfig = SensorsConfig()
+    scenarios: ScenariosConfig = ScenariosConfig()
+    maintenance: MaintenanceConfig = MaintenanceConfig()
 
     @field_validator("freq_minutes")
     @classmethod

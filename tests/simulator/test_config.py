@@ -18,7 +18,7 @@ def test_project_config_is_valid():
     assert cfg.seed == 42
     assert len(cfg.zones) == 4
     assert len(cfg.tanks) == 2
-    assert len(cfg.pumps) == 3
+    assert len(cfg.pumps) == 4
 
 
 def test_duplicate_zone_ids_rejected():

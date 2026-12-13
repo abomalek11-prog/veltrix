@@ -32,7 +32,11 @@ def main(argv: list[str] | None = None) -> None:
     out = save_dataset(ds, cfg, args.out)
     logger.info(
         "Wrote %s telemetry rows, %s sensors, %s events to %s in %.1fs",
-        len(ds.telemetry), len(ds.sensors), len(ds.events), out, time.perf_counter() - t0,
+        len(ds.telemetry),
+        len(ds.sensors),
+        len(ds.events),
+        out,
+        time.perf_counter() - t0,
     )
 
 

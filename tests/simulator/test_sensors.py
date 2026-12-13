@@ -37,9 +37,10 @@ def outage_mask(ds: SimulatedDataset, asset: str) -> pd.Series:
 
 # --- Registry & schema ------------------------------------------------------
 
+
 def test_every_asset_is_instrumented(ds):
-    # 1 tank x 2 + 2 pumps x 2 + 3 zones x 2
-    assert len(ds.sensors) == 12
+    # 1 tank x 2 + 2 pumps x 4 (flow, power, vibration, temperature) + 3 zones x 2
+    assert len(ds.sensors) == 16
     assert ds.sensors["sensor_id"].is_unique
     assert set(ds.sensors["asset_id"]) == {"T1", "P1", "P2", "R", "C", "I"}
 
@@ -47,7 +48,7 @@ def test_every_asset_is_instrumented(ds):
 def test_telemetry_schema(ds):
     assert list(ds.telemetry.columns) == ["timestamp", "sensor_id", "metric", "value"]
     assert not ds.telemetry.duplicated(["timestamp", "sensor_id"]).any()
-    assert len(ds.telemetry) == 30 * 96 * 12
+    assert len(ds.telemetry) == 30 * 96 * 16
 
 
 def test_telemetry_contains_no_ground_truth(ds):
@@ -58,6 +59,7 @@ def test_telemetry_contains_no_ground_truth(ds):
 
 
 # --- Measurement model ------------------------------------------------------
+
 
 def test_pressure_noise_matches_config(ds):
     measured = wide(ds)["PT-R"]
@@ -84,6 +86,7 @@ def test_zero_noise_gives_true_value_rounded():
 
 # --- Missing data -----------------------------------------------------------
 
+
 def test_outages_are_recorded_as_events(ds):
     assert len(ds.events) > 0
     assert (ds.events["type"] == "comm_loss").all()
@@ -108,6 +111,7 @@ def test_isolated_dropout_rate_matches_config(ds):
 
 
 # --- Reproducibility & persistence -----------------------------------------
+
 
 def test_same_config_same_telemetry():
     cfg = make_config(days=5, sensors=SENSORS)

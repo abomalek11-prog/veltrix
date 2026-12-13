@@ -137,7 +137,9 @@ def quality_report(flagged: pd.DataFrame, freq_minutes: int) -> dict:
         "sensors": int(flagged["sensor_id"].nunique()),
         "time_range": [str(flagged["timestamp"].min()), str(flagged["timestamp"].max())],
         "flag_counts": {k: int(v) for k, v in flags.fillna(0).items()},
-        "flag_pct": {k: round(100 * float(v) / len(flagged), 4) for k, v in flags.fillna(0).items()},
+        "flag_pct": {
+            k: round(100 * float(v) / len(flagged), 4) for k, v in flags.fillna(0).items()
+        },
         "per_sensor_pct": per_sensor.to_dict(orient="index"),
         "absent_rows_total": int(comp["absent_rows"].sum()),
     }

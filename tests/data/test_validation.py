@@ -41,6 +41,7 @@ def flags(df: pd.DataFrame) -> list[str]:
 
 # --- Contract -------------------------------------------------------------------
 
+
 def test_valid_telemetry_passes_contract():
     check_telemetry_contract(telemetry("PT-Z1", "pressure", [30, 31]), SENSORS)
 
@@ -69,6 +70,7 @@ def test_wrong_value_dtype_is_a_contract_violation():
 
 # --- Flags ------------------------------------------------------------------------
 
+
 def test_missing_flag():
     assert flags(telemetry("PT-Z1", "pressure", [30, np.nan, 31])) == ["ok", "missing", "ok"]
 
@@ -96,7 +98,9 @@ def test_missing_value_breaks_a_stuck_run():
 
 
 def test_runs_do_not_cross_sensors():
-    df = pd.concat([telemetry("PT-Z1", "pressure", [7, 7]), telemetry("LT-T1", "tank_level", [7, 7])])
+    df = pd.concat(
+        [telemetry("PT-Z1", "pressure", [7, 7]), telemetry("LT-T1", "tank_level", [7, 7])]
+    )
     df = df.sort_values("timestamp", kind="stable").reset_index(drop=True)
     # LT-T1 = 7 m is out of range; the point is that no 'stuck' flag appears.
     assert "stuck" not in flags(df)
@@ -123,6 +127,7 @@ def test_project_validation_config_loads():
 
 
 # --- Architecture boundary ----------------------------------------------------------
+
 
 def test_data_package_never_touches_ground_truth():
     """The validation layer must run on real data: no simulator or truth access."""

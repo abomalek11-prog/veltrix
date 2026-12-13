@@ -57,11 +57,14 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     flagged.to_parquet(out / "telemetry_validated.parquet", index=False)
+    sensors.to_parquet(out / "sensors.parquet", index=False)  # keep the folder self-contained
     report["source"] = str(src)
     (out / "quality_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     logger.info(
         "Validated %s rows in %.1fs. Flags: %s",
-        report["rows"], time.perf_counter() - t0, report["flag_counts"],
+        report["rows"],
+        time.perf_counter() - t0,
+        report["flag_counts"],
     )
     return 0
 

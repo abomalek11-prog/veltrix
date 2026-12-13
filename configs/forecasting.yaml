@@ -1,0 +1,17 @@
+# Module A: demand forecasting experiment.
+
+dataset: data/validated/sim_v1      # output of the validation step
+horizons_h: [1, 24]
+seed: 42
+
+split:                              # assigned by TARGET time
+  val_start: "2025-07-01"
+  test_start: "2025-10-01"
+  embargo_hours: 168                # one week dropped before each boundary
+
+models:
+  linear_regression: {}
+  random_forest:
+    n_estimators: 200
+    min_samples_leaf: 5
+    max_features: 0.5               # each split considers half the features

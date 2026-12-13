@@ -66,9 +66,7 @@ def check_telemetry_contract(telemetry: pd.DataFrame, sensors: pd.DataFrame) -> 
     expected = pairs["sensor_id"].map(registry)
     wrong = pairs[expected.notna() & (expected != pairs["metric"])]
     if len(wrong):
-        problems.append(
-            f"metric does not match registry for: {wrong['sensor_id'].tolist()[:10]}"
-        )
+        problems.append(f"metric does not match registry for: {wrong['sensor_id'].tolist()[:10]}")
 
     if problems:
         raise DataContractError(problems)

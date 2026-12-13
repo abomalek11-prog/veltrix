@@ -1,24 +1,71 @@
 # VELTRIX simulator configuration (MVP network).
 # Same file + same seed => identical dataset.
+#
+# Topology:
+#   Source --P1, P2--> T1 --gravity--> Z1, Z2
+#   Source --P3------> T2 --gravity--> Z3, Z4
 
 seed: 42
 start: "2024-01-01T00:00:00"
 days: 730            # two simulated years
 freq_minutes: 15
 
+tanks:
+  - tank_id: T1
+    capacity_m3: 3000
+    max_level_m: 6.0
+    initial_level_frac: 0.7
+  - tank_id: T2
+    capacity_m3: 3500
+    max_level_m: 7.0
+    initial_level_frac: 0.7
+
+pumps:
+  # T1 has a lead/lag pair: P1 runs first, P2 only joins when the level is low.
+  - pump_id: P1
+    tank_id: T1
+    rated_flow_m3h: 270
+    rated_head_m: 45
+    start_level_frac: 0.55
+    stop_level_frac: 0.95
+  - pump_id: P2
+    tank_id: T1
+    rated_flow_m3h: 270
+    rated_head_m: 45
+    start_level_frac: 0.35
+    stop_level_frac: 0.85
+  - pump_id: P3
+    tank_id: T2
+    rated_flow_m3h: 400
+    rated_head_m: 50
+    start_level_frac: 0.45
+    stop_level_frac: 0.95
+
 zones:
   - zone_id: Z1
     type: residential
     base_demand_m3h: 120
+    tank_id: T1
+    elevation_head_m: 32
+    headloss_at_mean_m: 3
   - zone_id: Z2
     type: residential
     base_demand_m3h: 85
+    tank_id: T1
+    elevation_head_m: 28
+    headloss_at_mean_m: 2.5
   - zone_id: Z3
     type: commercial
     base_demand_m3h: 60
+    tank_id: T2
+    elevation_head_m: 35
+    headloss_at_mean_m: 2.5
   - zone_id: Z4
     type: industrial
     base_demand_m3h: 150
+    tank_id: T2
+    elevation_head_m: 30
+    headloss_at_mean_m: 4
 
 demand:
   seasonal_amplitude: 0.15

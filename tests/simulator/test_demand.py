@@ -1,21 +1,16 @@
 import numpy as np
 import pandas as pd
 import pytest
+from factories import DEFAULT_ZONES, make_config, zone
 
 from veltrix.simulator.config import SimulationConfig, ZoneType
 from veltrix.simulator.demand import daily_profile, generate_true_demand
 
-ZONES = [
-    {"zone_id": "R", "type": "residential", "base_demand_m3h": 100},
-    {"zone_id": "C", "type": "commercial", "base_demand_m3h": 50},
-    {"zone_id": "I", "type": "industrial", "base_demand_m3h": 150},
-]
+ZONES = DEFAULT_ZONES
 
 
 def make_cfg(seed: int = 7, days: int = 364, zones=ZONES) -> SimulationConfig:
-    return SimulationConfig.model_validate(
-        {"seed": seed, "start": "2024-01-01T00:00:00", "days": days, "zones": zones}
-    )
+    return make_config(seed=seed, days=days, zones=zones)
 
 
 @pytest.fixture(scope="module")
@@ -52,7 +47,7 @@ def test_different_seed_different_data():
 
 def test_adding_a_zone_does_not_change_existing_zones():
     small = generate_true_demand(make_cfg(days=14, zones=ZONES[:1]))
-    extra = {"zone_id": "NEW", "type": "commercial", "base_demand_m3h": 10}
+    extra = zone("NEW", "commercial", 10)
     large = generate_true_demand(make_cfg(days=14, zones=[extra, *ZONES]))
     pd.testing.assert_series_equal(small["R"], large["R"])
 

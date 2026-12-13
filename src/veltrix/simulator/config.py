@@ -28,10 +28,46 @@ class _StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+_ID_PATTERN = r"^[A-Za-z0-9_-]+$"
+
+
+class TankConfig(_StrictModel):
+    tank_id: str = Field(pattern=_ID_PATTERN)
+    capacity_m3: float = Field(gt=0)
+    max_level_m: float = Field(gt=0, description="Water depth when the tank is full.")
+    initial_level_frac: float = Field(default=0.7, ge=0, le=1)
+
+
+class PumpConfig(_StrictModel):
+    pump_id: str = Field(pattern=_ID_PATTERN)
+    tank_id: str = Field(description="Tank this pump fills.")
+    rated_flow_m3h: float = Field(gt=0)
+    rated_head_m: float = Field(gt=0, description="Head the pump adds at rated flow.")
+    efficiency: float = Field(default=0.75, gt=0, le=1)
+    start_level_frac: float = Field(ge=0, le=1, description="Pump switches ON at/below this.")
+    stop_level_frac: float = Field(ge=0, le=1, description="Pump switches OFF at/above this.")
+
+    @model_validator(mode="after")
+    def _hysteresis_band(self) -> PumpConfig:
+        if self.start_level_frac >= self.stop_level_frac:
+            raise ValueError(
+                f"Pump {self.pump_id}: start_level_frac must be below stop_level_frac "
+                "(otherwise the pump would switch on and off every step)."
+            )
+        return self
+
+
 class ZoneConfig(_StrictModel):
-    zone_id: str = Field(pattern=r"^[A-Za-z0-9_-]+$")
+    zone_id: str = Field(pattern=_ID_PATTERN)
     type: ZoneType
     base_demand_m3h: float = Field(gt=0, description="Long-run mean demand of the zone.")
+    tank_id: str = Field(description="Tank that supplies this zone (by gravity).")
+    elevation_head_m: float = Field(
+        default=30.0, gt=0, description="Height of the tank floor above the zone."
+    )
+    headloss_at_mean_m: float = Field(
+        default=5.0, ge=0, description="Pipe friction loss when demand equals base demand."
+    )
 
 
 class DemandConfig(_StrictModel):
@@ -54,6 +90,8 @@ class SimulationConfig(_StrictModel):
     start: datetime
     days: int = Field(gt=0, le=3650)
     freq_minutes: int = Field(default=15)
+    tanks: list[TankConfig] = Field(min_length=1)
+    pumps: list[PumpConfig] = Field(min_length=1)
     zones: list[ZoneConfig] = Field(min_length=1)
     demand: DemandConfig = DemandConfig()
 
@@ -65,11 +103,29 @@ class SimulationConfig(_StrictModel):
         return v
 
     @model_validator(mode="after")
-    def _unique_zone_ids(self) -> SimulationConfig:
-        ids = [z.zone_id for z in self.zones]
-        duplicates = {i for i in ids if ids.count(i) > 1}
-        if duplicates:
-            raise ValueError(f"Duplicate zone_id(s): {sorted(duplicates)}")
+    def _check_topology(self) -> SimulationConfig:
+        # 1. IDs must be unique within each asset type.
+        for kind, ids in (
+            ("tank_id", [t.tank_id for t in self.tanks]),
+            ("pump_id", [p.pump_id for p in self.pumps]),
+            ("zone_id", [z.zone_id for z in self.zones]),
+        ):
+            duplicates = {i for i in ids if ids.count(i) > 1}
+            if duplicates:
+                raise ValueError(f"Duplicate {kind}(s): {sorted(duplicates)}")
+
+        # 2. Every reference must point to a tank that exists.
+        tank_ids = {t.tank_id for t in self.tanks}
+        for asset in [*self.pumps, *self.zones]:
+            if asset.tank_id not in tank_ids:
+                name = getattr(asset, "pump_id", None) or asset.zone_id
+                raise ValueError(f"{name} references unknown tank '{asset.tank_id}'")
+
+        # 3. A tank with no pump can never be refilled.
+        fed = {p.tank_id for p in self.pumps}
+        unfed = tank_ids - fed
+        if unfed:
+            raise ValueError(f"Tank(s) with no pump: {sorted(unfed)}")
         return self
 
 

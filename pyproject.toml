@@ -15,6 +15,7 @@ dependencies = [
     "pyyaml>=6.0,<7",
     "pyarrow>=16",
     "scikit-learn>=1.5,<2",
+    "mlflow>=3.5,<4",
 ]
 
 [project.optional-dependencies]

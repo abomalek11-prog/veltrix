@@ -1,0 +1,34 @@
+# Model quality gates: the documented acceptance criteria a candidate model
+# version must pass before it may receive the "production" alias.
+#
+# absolute: hard floors/ceilings on the candidate's own metrics (from its MLflow run).
+# relative: non-inferiority vs the CURRENT production version, allowed only
+#           when both were evaluated on the same data (same dataset_fingerprint).
+#           max_regression is relative: 0.02 = may be at most 2 % worse.
+#
+# Metrics are TEST-period metrics logged by the training scripts. Values here
+# are engineering choices for simulated data, explained in docs/09.
+
+veltrix-demand-h1:
+  absolute:
+    - {metric: test_skill_vs_best_baseline, op: ">=", value: 0.10}   # must clearly beat the baseline
+    - {metric: test_wape_pct, op: "<=", value: 10.0}
+  relative:
+    - {metric: test_mae, better: lower, max_regression: 0.02}
+
+veltrix-demand-h24:
+  absolute:
+    - {metric: test_skill_vs_best_baseline, op: ">=", value: 0.05}
+    - {metric: test_wape_pct, op: "<=", value: 12.0}
+  relative:
+    - {metric: test_mae, better: lower, max_regression: 0.02}
+
+veltrix-pump-failure:
+  absolute:
+    - {metric: test_pr_auc, op: ">=", value: 0.50}
+    - {metric: test_event_recall, op: ">=", value: 0.80}
+    # Operational budget is 2 false episodes per pump-year; a 50 % margin is
+    # allowed because thresholds are calibrated on only ~14 failures.
+    - {metric: test_false_episodes_per_pump_year, op: "<=", value: 3.0}
+  relative:
+    - {metric: test_pr_auc, better: higher, max_regression: 0.02}

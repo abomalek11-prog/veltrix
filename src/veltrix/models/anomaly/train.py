@@ -19,6 +19,7 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
+import mlflow
 import pandas as pd
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
@@ -32,6 +33,9 @@ from veltrix.evaluation.anomaly import (
 from veltrix.features.anomaly import build_anomaly_features
 from veltrix.features.demand import hourly_zone_metric
 from veltrix.models.anomaly.detectors import build_detectors
+from veltrix.tracking import dataset_tags, log_candidate_metrics, tracked_run
+
+EXPERIMENT = "veltrix-leak-detection"
 
 logger = logging.getLogger("veltrix.anomaly")
 
@@ -79,6 +83,7 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Module B: leak detection experiment.")
     ap.add_argument("--config", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--no-track", action="store_true", help="Do not log to MLflow.")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     cfg = AnomalyConfig.model_validate(yaml.safe_load(Path(a.config).read_text(encoding="utf-8")))
@@ -137,6 +142,20 @@ def main(argv: list[str] | None = None) -> None:
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+
+    # --- MLflow: metrics only. The detectors are rules plus an Isolation
+    # Forest with a calibrated threshold, not one sklearn estimator; packaging
+    # them as a single servable model is part of Phase 4.
+    tags = dataset_tags(src, [truth / "truth" / "scenario_events.parquet"])
+    with tracked_run(
+        EXPERIMENT, "leak-detection", report["config"], tags, enabled=not a.no_track
+    ) as run:
+        if run is not None:
+            log_candidate_metrics(report["detectors"])
+            mlflow.log_params(
+                {f"threshold__{n}": d["threshold_from_val"] for n, d in report["detectors"].items()}
+            )
+            mlflow.log_dict(report, "report.json")
 
     for s in ("val", "test"):
         print(f"\n=== {s.upper()} (threshold chosen on val, budget {budget} FA/zone-month) ===")

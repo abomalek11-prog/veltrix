@@ -19,6 +19,7 @@ htmlcov/
 /models/
 /mlruns/
 /mlartifacts/
+/mlflow.db
 
 # Secrets
 .env

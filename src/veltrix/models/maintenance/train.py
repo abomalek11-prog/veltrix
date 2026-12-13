@@ -23,6 +23,7 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
+import mlflow
 import numpy as np
 import pandas as pd
 import yaml
@@ -41,6 +42,16 @@ from veltrix.features.maintenance import (
     pump_readings,
 )
 from veltrix.models.maintenance.labels import failure_labels
+from veltrix.tracking import (
+    dataset_tags,
+    log_candidate_metrics,
+    log_sklearn_model,
+    numeric_metrics,
+    tracked_run,
+)
+
+EXPERIMENT = "veltrix-pump-maintenance"
+REGISTERED_MODEL = "veltrix-pump-failure"
 
 logger = logging.getLogger("veltrix.maintenance")
 
@@ -132,6 +143,7 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Module C: pump failure-risk experiment.")
     ap.add_argument("--config", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--no-track", action="store_true", help="Do not log to MLflow.")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     cfg = MaintenanceConfig.model_validate(
@@ -208,6 +220,41 @@ def main(argv: list[str] | None = None) -> None:
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+
+    # --- MLflow ---------------------------------------------------------------
+    def flat(res: dict, s: str) -> dict:
+        r = res[s]
+        # Row-level and event-level metric names do not overlap: no prefix needed.
+        return {**numeric_metrics(r), **numeric_metrics(r["events"])}
+
+    tags = dataset_tags(
+        src, [raw / "maintenance_log.parquet", raw / "truth" / "scenario_events.parquet"]
+    )
+    with tracked_run(
+        EXPERIMENT, "pump-failure-7d", report["config"], tags, enabled=not a.no_track
+    ) as run:
+        if run is not None:
+            flat_results = {
+                name: {s: flat(res, s) for s in ("val", "test")}
+                for name, res in report["candidates"].items()
+            }
+            log_candidate_metrics(flat_results)
+            sel = report["candidates"][best]
+            thr = sel["alert_threshold_from_val"]
+            for s in ("val", "test"):
+                mlflow.log_metrics(numeric_metrics(flat_results[best][s], f"{s}_"))
+            mlflow.log_param("alert_threshold", thr)
+            mlflow.set_tags({"selected_model": best})
+            mlflow.log_dict(report, "report.json")
+            # The alert threshold is part of the deployable decision, so it
+            # travels with the model version, not only with the run.
+            version = log_sklearn_model(
+                fitted[best].estimator,
+                x["val"].head(50),
+                REGISTERED_MODEL,
+                {"alert_threshold": str(thr), "horizon_days": str(cfg.horizon_days)},
+            )
+            logger.info("logged run %s, registered version %s", run.info.run_id, version)
 
     for s in ("val", "test"):
         print(f"\n=== {s.upper()} (alert threshold from val) ===")

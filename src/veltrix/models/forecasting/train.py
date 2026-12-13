@@ -25,6 +25,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+import mlflow
 import numpy as np
 import pandas as pd
 import yaml
@@ -40,6 +41,15 @@ from veltrix.evaluation.forecasting import forecast_metrics, skill
 from veltrix.features.demand import feature_columns, hourly_zone_flow, make_supervised
 from veltrix.models.forecasting.baselines import available_baselines, predict_baseline
 from veltrix.models.splits import chronological_split
+from veltrix.tracking import (
+    dataset_tags,
+    log_candidate_metrics,
+    log_sklearn_model,
+    numeric_metrics,
+    tracked_run,
+)
+
+EXPERIMENT = "veltrix-demand-forecasting"
 
 logger = logging.getLogger("veltrix.forecasting")
 
@@ -84,7 +94,8 @@ def build_models(cfg: ForecastConfig) -> dict:
     return models
 
 
-def run_horizon(hourly: pd.DataFrame, horizon: int, cfg: ForecastConfig) -> dict:
+def run_horizon(hourly: pd.DataFrame, horizon: int, cfg: ForecastConfig):
+    """Return (report dict, fitted selected model, a feature sample for its signature)."""
     sup = make_supervised(hourly, horizon)
     sup = sup[sup["target"].notna()].reset_index(drop=True)
     sup["split"] = chronological_split(
@@ -169,13 +180,14 @@ def run_horizon(hourly: pd.DataFrame, horizon: int, cfg: ForecastConfig) -> dict
     result["permutation_importance_val_mae"] = {
         feats[i]: round(float(imp.importances_mean[i]), 3) for i in order[:10]
     }
-    return result
+    return result, fitted[best_model], parts["val"][feats].head(50)
 
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Module A: demand forecasting experiment.")
     p.add_argument("--config", required=True)
     p.add_argument("--out", required=True)
+    p.add_argument("--no-track", action="store_true", help="Do not log to MLflow.")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -190,11 +202,39 @@ def main(argv: list[str] | None = None) -> None:
         "generated_at_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "config": cfg.model_dump(mode="json"),
         "target": "hourly mean of measured zone inlet flow (ok-flagged readings), m3/h",
-        "horizons": [run_horizon(hourly, h, cfg) for h in cfg.horizons_h],
+        "horizons": [],
     }
+    selected = {}
+    for h in cfg.horizons_h:
+        res, model, example = run_horizon(hourly, h, cfg)
+        report["horizons"].append(res)
+        selected[h] = (model, example)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    # One MLflow run per horizon: each horizon is a separate deployable model.
+    tags = dataset_tags(src)
+    for res in report["horizons"]:
+        h = res["horizon_h"]
+        with tracked_run(
+            EXPERIMENT,
+            f"demand-h{h}",
+            {**report["config"], "horizon_h": h},
+            tags,
+            enabled=not a.no_track,
+        ) as run:
+            if run is None:
+                continue
+            best = res["best_model_on_val"]
+            log_candidate_metrics(res["candidates"])
+            for s in ("val", "test"):
+                mlflow.log_metrics(numeric_metrics(res["candidates"][best][s], f"{s}_"))
+            mlflow.set_tags({"selected_model": best, "best_baseline": res["best_baseline_on_val"]})
+            mlflow.log_dict(res, f"report_h{h}.json")
+            model, example = selected[h]
+            version = log_sklearn_model(model, example, f"veltrix-demand-h{h}")
+            logger.info("h=%s logged run %s, registered version %s", h, run.info.run_id, version)
 
     for h in report["horizons"]:
         print(f"\n=== horizon {h['horizon_h']} h  (rows {h['rows']}) ===")

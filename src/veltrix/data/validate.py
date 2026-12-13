@@ -58,6 +58,12 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     flagged.to_parquet(out / "telemetry_validated.parquet", index=False)
     sensors.to_parquet(out / "sensors.parquet", index=False)  # keep the folder self-contained
+    # Lineage: carry the simulator manifest (config hash, git commit) forward.
+    src_manifest = Path(args.dataset) / "manifest.json"
+    if src_manifest.exists():
+        (out / "source_manifest.json").write_text(
+            src_manifest.read_text(encoding="utf-8"), encoding="utf-8"
+        )
     report["source"] = str(src)
     (out / "quality_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     logger.info(

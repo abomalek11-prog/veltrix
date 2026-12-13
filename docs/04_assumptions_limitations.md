@@ -11,6 +11,8 @@
 3b. **The analysis is demand-driven (DDA):** zones receive their full demand whenever the tank has water, regardless of pressure. A pressure-driven model (PDA), where low pressure reduces delivered flow, is not implemented.
 4. **Demand** follows daily and weekly cycles plus seasonal variation and noise.
 5. **Leaks** are modelled as extra flow plus a local pressure drop, with randomised magnitude and duration.
+7. **Sensors** add Gaussian relative and absolute error, a low-value cutoff (flow/power read 0 near zero), and quantisation to a fixed resolution. Errors are independent over time: no sensor drift or bias yet (planned as `sensor_fault` scenarios).
+8. **Missing data** has two mechanisms: isolated random dropouts (independent per reading), and communication outages per site (Poisson arrivals, exponential durations) that silence all of a site's sensors. Outages are recorded in `scenario_events` as `comm_loss`.
 6. **Pump degradation** is modelled as a gradual rise in vibration and temperature and a fall in efficiency before failure.
 
 ## Limitations

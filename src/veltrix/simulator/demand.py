@@ -20,12 +20,11 @@ long-run average demand of the zone.
 
 from __future__ import annotations
 
-import zlib
-
 import numpy as np
 import pandas as pd
 
 from veltrix.simulator.config import DemandConfig, SimulationConfig, ZoneType
+from veltrix.simulator.rng import stream
 
 # ---------------------------------------------------------------------------
 # Daily profile shapes: a constant floor plus Gaussian "bumps" over the 24 h
@@ -101,13 +100,8 @@ def ar1_noise(n: int, std: float, phi: float, rng: np.random.Generator) -> np.nd
 
 
 def zone_rng(seed: int, zone_id: str) -> np.random.Generator:
-    """Independent, reproducible random stream per zone.
-
-    Seeding from (global seed, stable hash of zone_id) means adding or
-    reordering zones does not change the data of existing zones.
-    zlib.crc32 is used because Python's built-in hash() is randomised per run.
-    """
-    return np.random.default_rng([seed, zlib.crc32(zone_id.encode("utf-8"))])
+    """Independent, reproducible random stream per zone (see rng.py)."""
+    return stream(seed, "demand", zone_id)
 
 
 def make_time_index(cfg: SimulationConfig) -> pd.DatetimeIndex:

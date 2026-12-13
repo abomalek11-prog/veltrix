@@ -10,8 +10,8 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 0 | Product & architecture design | In progress |
-| 1 | Data simulator | Planned |
+| 0 | Product & architecture design | Done |
+| 1 | Data simulator | In progress: demand, hydraulics, sensors done; scenarios next |
 | 2 | ML modules | Planned |
 | 3 | DVC + MLflow | Planned |
 | 4 | API & testing | Planned |
@@ -21,6 +21,16 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | 8 | Kubernetes & Terraform | Planned |
 | 9 | Product dashboard | Planned |
 | 10 | Final engineering review | Planned |
+
+## Quick start (Windows PowerShell)
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+pytest
+python -m veltrix.simulator --config configs/simulator.yaml --out data/raw/sim_v1
+```
 
 ## Documentation
 

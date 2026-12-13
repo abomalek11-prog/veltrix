@@ -85,6 +85,65 @@ class DemandConfig(_StrictModel):
     )
 
 
+class Metric(StrEnum):
+    FLOW = "flow"  # m3/h
+    PRESSURE = "pressure"  # m (metres of water column)
+    TANK_LEVEL = "tank_level"  # m
+    POWER = "power"  # kW
+
+
+class MetricNoise(_StrictModel):
+    """Measurement error model of one sensor type.
+
+    measured = round_to_resolution(true * (1 + N(0, relative_std)) + N(0, absolute_std))
+
+    Real instruments have both: a flow meter's error is mostly a % of reading
+    (relative), a pressure transmitter's mostly a fixed band (absolute).
+    """
+
+    relative_std: float = Field(default=0.0, ge=0, lt=1)
+    absolute_std: float = Field(default=0.0, ge=0)
+    resolution: float = Field(gt=0, description="Smallest step the SCADA system records.")
+    low_cutoff: float = Field(
+        default=0.0,
+        ge=0,
+        description="Readings with |value| below this are reported as 0 (flow-meter "
+        "'low-flow cutoff' that suppresses noise when nothing is flowing).",
+    )
+
+
+def _default_noise() -> dict[Metric, MetricNoise]:
+    return {
+        Metric.FLOW: MetricNoise(
+            relative_std=0.01, absolute_std=0.5, resolution=0.1, low_cutoff=2.0
+        ),
+        Metric.PRESSURE: MetricNoise(absolute_std=0.15, resolution=0.01),
+        Metric.TANK_LEVEL: MetricNoise(absolute_std=0.01, resolution=0.01),
+        Metric.POWER: MetricNoise(
+            relative_std=0.01, absolute_std=0.2, resolution=0.1, low_cutoff=1.0
+        ),
+    }
+
+
+class SensorsConfig(_StrictModel):
+    noise: dict[Metric, MetricNoise] = Field(default_factory=_default_noise)
+    dropout_prob: float = Field(
+        default=0.002, ge=0, lt=1, description="Chance that any single reading is lost."
+    )
+    outage_rate_per_30d: float = Field(
+        default=0.5, ge=0, description="Average communication outages per site per 30 days."
+    )
+    outage_mean_hours: float = Field(default=3.0, gt=0)
+
+    @field_validator("noise")
+    @classmethod
+    def _all_metrics_covered(cls, v: dict[Metric, MetricNoise]) -> dict[Metric, MetricNoise]:
+        missing = set(Metric) - set(v)
+        if missing:
+            raise ValueError(f"No noise model for metric(s): {sorted(missing)}")
+        return v
+
+
 class SimulationConfig(_StrictModel):
     seed: int = Field(ge=0)
     start: datetime
@@ -94,6 +153,7 @@ class SimulationConfig(_StrictModel):
     pumps: list[PumpConfig] = Field(min_length=1)
     zones: list[ZoneConfig] = Field(min_length=1)
     demand: DemandConfig = DemandConfig()
+    sensors: SensorsConfig = SensorsConfig()
 
     @field_validator("freq_minutes")
     @classmethod

@@ -72,3 +72,15 @@ demand:
   seasonal_peak_day: 200   # mid-July (northern hemisphere summer)
   noise_std: 0.05
   noise_autocorr: 0.9
+
+sensors:
+  # measured = true * (1 + N(0, relative_std)) + N(0, absolute_std), then rounded to resolution;
+  # |measured| < low_cutoff is reported as 0 (meter suppresses noise at zero flow)
+  noise:
+    flow:       {relative_std: 0.01, absolute_std: 0.5,  resolution: 0.1, low_cutoff: 2.0}  # m3/h
+    pressure:   {relative_std: 0.0,  absolute_std: 0.15, resolution: 0.01}   # m
+    tank_level: {relative_std: 0.0,  absolute_std: 0.01, resolution: 0.01}   # m
+    power:      {relative_std: 0.01, absolute_std: 0.2,  resolution: 0.1, low_cutoff: 1.0}  # kW
+  dropout_prob: 0.002        # isolated lost readings
+  outage_rate_per_30d: 0.5   # communication outages per site
+  outage_mean_hours: 3.0

@@ -1,0 +1,476 @@
+{
+  "data": "SIMULATED (VELTRIX simulator); not evidence of real-world performance",
+  "generated_at_utc": "2026-12-13T10:49:44+00:00",
+  "config": {
+    "dataset": "data/validated/sim_pm",
+    "raw": "data/raw/sim_pm",
+    "seed": 42,
+    "horizon_days": 7,
+    "split": {
+      "val_start": "2030-01-01T00:00:00",
+      "test_start": "2032-01-01T00:00:00"
+    },
+    "alerts": {
+      "max_false_episodes_per_pump_year": 2.0,
+      "warn_days": 14,
+      "merge_gap_days": 2
+    },
+    "models": {
+      "logistic_regression": {
+        "C": 1.0
+      },
+      "random_forest": {
+        "n_estimators": 300,
+        "min_samples_leaf": 10,
+        "max_features": 0.5
+      },
+      "gradient_boosting": {
+        "max_iter": 200,
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 20
+      }
+    }
+  },
+  "features": [
+    "run_hours",
+    "run_hours_7d",
+    "vib_run",
+    "vib_7d",
+    "vib_delta_7d",
+    "vib_ratio_ref",
+    "temp_7d",
+    "temp_delta_7d",
+    "se_ratio_ref",
+    "days_since_repair"
+  ],
+  "candidates": {
+    "vibration_rule": {
+      "alert_threshold_from_val": 1.83218,
+      "val": {
+        "rows": 2860,
+        "positives": 98,
+        "base_rate": 0.0343,
+        "roc_auc": 0.8508,
+        "pr_auc": 0.432,
+        "brier": null,
+        "reliability": null,
+        "events": {
+          "failures": 14,
+          "caught": 14,
+          "event_recall": 1.0,
+          "median_lead_days": 14.0,
+          "alert_episodes": 38,
+          "false_episodes": 15,
+          "false_episodes_per_pump_year": 1.9
+        }
+      },
+      "test": {
+        "rows": 2863,
+        "positives": 63,
+        "base_rate": 0.022,
+        "roc_auc": 0.8178,
+        "pr_auc": 0.3659,
+        "brier": null,
+        "reliability": null,
+        "events": {
+          "failures": 9,
+          "caught": 9,
+          "event_recall": 1.0,
+          "median_lead_days": 14.0,
+          "alert_episodes": 26,
+          "false_episodes": 15,
+          "false_episodes_per_pump_year": 1.9
+        }
+      }
+    },
+    "logistic_regression": {
+      "alert_threshold_from_val": 0.1341,
+      "val": {
+        "rows": 2860,
+        "positives": 98,
+        "base_rate": 0.0343,
+        "roc_auc": 0.969,
+        "pr_auc": 0.7786,
+        "brier": 0.01487,
+        "reliability": [
+          {
+            "bin": "[0.00, 0.02)",
+            "n": 2115,
+            "mean_predicted": 0.0034,
+            "observed_rate": 0.0014
+          },
+          {
+            "bin": "[0.02, 0.05)",
+            "n": 450,
+            "mean_predicted": 0.0306,
+            "observed_rate": 0.0133
+          },
+          {
+            "bin": "[0.05, 0.10)",
+            "n": 121,
+            "mean_predicted": 0.0659,
+            "observed_rate": 0.0413
+          },
+          {
+            "bin": "[0.10, 0.20)",
+            "n": 60,
+            "mean_predicted": 0.1442,
+            "observed_rate": 0.2333
+          },
+          {
+            "bin": "[0.20, 0.40)",
+            "n": 32,
+            "mean_predicted": 0.2773,
+            "observed_rate": 0.2812
+          },
+          {
+            "bin": "[0.40, 0.70)",
+            "n": 17,
+            "mean_predicted": 0.5323,
+            "observed_rate": 0.2353
+          },
+          {
+            "bin": "[0.70, 1.00)",
+            "n": 65,
+            "mean_predicted": 0.9404,
+            "observed_rate": 0.8769
+          }
+        ],
+        "events": {
+          "failures": 14,
+          "caught": 14,
+          "event_recall": 1.0,
+          "median_lead_days": 6.9,
+          "alert_episodes": 29,
+          "false_episodes": 15,
+          "false_episodes_per_pump_year": 1.9
+        }
+      },
+      "test": {
+        "rows": 2863,
+        "positives": 63,
+        "base_rate": 0.022,
+        "roc_auc": 0.9616,
+        "pr_auc": 0.6245,
+        "brier": 0.01296,
+        "reliability": [
+          {
+            "bin": "[0.00, 0.02)",
+            "n": 2419,
+            "mean_predicted": 0.0042,
+            "observed_rate": 0.0025
+          },
+          {
+            "bin": "[0.02, 0.05)",
+            "n": 341,
+            "mean_predicted": 0.0318,
+            "observed_rate": 0.0352
+          },
+          {
+            "bin": "[0.05, 0.10)",
+            "n": 42,
+            "mean_predicted": 0.0628,
+            "observed_rate": 0.119
+          },
+          {
+            "bin": "[0.10, 0.20)",
+            "n": 9,
+            "mean_predicted": 0.1571,
+            "observed_rate": 0.8889
+          },
+          {
+            "bin": "[0.20, 0.40)",
+            "n": 21,
+            "mean_predicted": 0.2856,
+            "observed_rate": 0.4286
+          },
+          {
+            "bin": "[0.40, 0.70)",
+            "n": 10,
+            "mean_predicted": 0.5392,
+            "observed_rate": 0.4
+          },
+          {
+            "bin": "[0.70, 1.00)",
+            "n": 21,
+            "mean_predicted": 0.9379,
+            "observed_rate": 0.9048
+          }
+        ],
+        "events": {
+          "failures": 9,
+          "caught": 8,
+          "event_recall": 0.889,
+          "median_lead_days": 4.7,
+          "alert_episodes": 11,
+          "false_episodes": 3,
+          "false_episodes_per_pump_year": 0.38
+        }
+      }
+    },
+    "random_forest": {
+      "alert_threshold_from_val": 0.0769,
+      "val": {
+        "rows": 2860,
+        "positives": 98,
+        "base_rate": 0.0343,
+        "roc_auc": 0.9855,
+        "pr_auc": 0.8706,
+        "brier": 0.00949,
+        "reliability": [
+          {
+            "bin": "[0.00, 0.02)",
+            "n": 2415,
+            "mean_predicted": 0.0012,
+            "observed_rate": 0.0017
+          },
+          {
+            "bin": "[0.02, 0.05)",
+            "n": 221,
+            "mean_predicted": 0.0316,
+            "observed_rate": 0.0317
+          },
+          {
+            "bin": "[0.05, 0.10)",
+            "n": 78,
+            "mean_predicted": 0.0681,
+            "observed_rate": 0.0256
+          },
+          {
+            "bin": "[0.10, 0.20)",
+            "n": 40,
+            "mean_predicted": 0.1294,
+            "observed_rate": 0.025
+          },
+          {
+            "bin": "[0.20, 0.40)",
+            "n": 10,
+            "mean_predicted": 0.2723,
+            "observed_rate": 0.5
+          },
+          {
+            "bin": "[0.40, 0.70)",
+            "n": 17,
+            "mean_predicted": 0.5681,
+            "observed_rate": 0.4118
+          },
+          {
+            "bin": "[0.70, 1.00)",
+            "n": 79,
+            "mean_predicted": 0.9147,
+            "observed_rate": 0.9114
+          }
+        ],
+        "events": {
+          "failures": 14,
+          "caught": 14,
+          "event_recall": 1.0,
+          "median_lead_days": 9.8,
+          "alert_episodes": 28,
+          "false_episodes": 14,
+          "false_episodes_per_pump_year": 1.77
+        }
+      },
+      "test": {
+        "rows": 2863,
+        "positives": 63,
+        "base_rate": 0.022,
+        "roc_auc": 0.9803,
+        "pr_auc": 0.7546,
+        "brier": 0.00994,
+        "reliability": [
+          {
+            "bin": "[0.00, 0.02)",
+            "n": 2523,
+            "mean_predicted": 0.0008,
+            "observed_rate": 0.0024
+          },
+          {
+            "bin": "[0.02, 0.05)",
+            "n": 160,
+            "mean_predicted": 0.033,
+            "observed_rate": 0.025
+          },
+          {
+            "bin": "[0.05, 0.10)",
+            "n": 87,
+            "mean_predicted": 0.0755,
+            "observed_rate": 0.069
+          },
+          {
+            "bin": "[0.10, 0.20)",
+            "n": 46,
+            "mean_predicted": 0.1253,
+            "observed_rate": 0.1522
+          },
+          {
+            "bin": "[0.20, 0.40)",
+            "n": 9,
+            "mean_predicted": 0.2964,
+            "observed_rate": 0.6667
+          },
+          {
+            "bin": "[0.40, 0.70)",
+            "n": 13,
+            "mean_predicted": 0.5433,
+            "observed_rate": 0.7692
+          },
+          {
+            "bin": "[0.70, 1.00)",
+            "n": 25,
+            "mean_predicted": 0.9437,
+            "observed_rate": 0.96
+          }
+        ],
+        "events": {
+          "failures": 9,
+          "caught": 9,
+          "event_recall": 1.0,
+          "median_lead_days": 7.5,
+          "alert_episodes": 42,
+          "false_episodes": 33,
+          "false_episodes_per_pump_year": 4.19
+        }
+      }
+    },
+    "gradient_boosting": {
+      "alert_threshold_from_val": 0.07628,
+      "val": {
+        "rows": 2860,
+        "positives": 98,
+        "base_rate": 0.0343,
+        "roc_auc": 0.9829,
+        "pr_auc": 0.854,
+        "brier": 0.01121,
+        "reliability": [
+          {
+            "bin": "[0.00, 0.02)",
+            "n": 2653,
+            "mean_predicted": 0.0009,
+            "observed_rate": 0.0053
+          },
+          {
+            "bin": "[0.02, 0.05)",
+            "n": 53,
+            "mean_predicted": 0.0329,
+            "observed_rate": 0.0
+          },
+          {
+            "bin": "[0.05, 0.10)",
+            "n": 28,
+            "mean_predicted": 0.0669,
+            "observed_rate": 0.0
+          },
+          {
+            "bin": "[0.10, 0.20)",
+            "n": 13,
+            "mean_predicted": 0.1399,
+            "observed_rate": 0.3846
+          },
+          {
+            "bin": "[0.20, 0.40)",
+            "n": 14,
+            "mean_predicted": 0.3064,
+            "observed_rate": 0.0
+          },
+          {
+            "bin": "[0.40, 0.70)",
+            "n": 6,
+            "mean_predicted": 0.536,
+            "observed_rate": 0.0
+          },
+          {
+            "bin": "[0.70, 1.00)",
+            "n": 93,
+            "mean_predicted": 0.9654,
+            "observed_rate": 0.8495
+          }
+        ],
+        "events": {
+          "failures": 14,
+          "caught": 14,
+          "event_recall": 1.0,
+          "median_lead_days": 7.3,
+          "alert_episodes": 30,
+          "false_episodes": 15,
+          "false_episodes_per_pump_year": 1.9
+        }
+      },
+      "test": {
+        "rows": 2863,
+        "positives": 63,
+        "base_rate": 0.022,
+        "roc_auc": 0.9723,
+        "pr_auc": 0.6862,
+        "brier": 0.01053,
+        "reliability": [
+          {
+            "bin": "[0.00, 0.02)",
+            "n": 2659,
+            "mean_predicted": 0.0006,
+            "observed_rate": 0.0041
+          },
+          {
+            "bin": "[0.02, 0.05)",
+            "n": 81,
+            "mean_predicted": 0.0299,
+            "observed_rate": 0.1111
+          },
+          {
+            "bin": "[0.05, 0.10)",
+            "n": 48,
+            "mean_predicted": 0.0749,
+            "observed_rate": 0.0833
+          },
+          {
+            "bin": "[0.10, 0.20)",
+            "n": 22,
+            "mean_predicted": 0.1375,
+            "observed_rate": 0.0909
+          },
+          {
+            "bin": "[0.20, 0.40)",
+            "n": 9,
+            "mean_predicted": 0.2545,
+            "observed_rate": 0.0
+          },
+          {
+            "bin": "[0.40, 0.70)",
+            "n": 11,
+            "mean_predicted": 0.5481,
+            "observed_rate": 0.5455
+          },
+          {
+            "bin": "[0.70, 1.00)",
+            "n": 33,
+            "mean_predicted": 0.9559,
+            "observed_rate": 0.9394
+          }
+        ],
+        "events": {
+          "failures": 9,
+          "caught": 8,
+          "event_recall": 0.889,
+          "median_lead_days": 6.5,
+          "alert_episodes": 42,
+          "false_episodes": 33,
+          "false_episodes_per_pump_year": 4.19
+        }
+      }
+    }
+  },
+  "selected_on_val": "random_forest",
+  "permutation_importance_val_pr_auc": {
+    "vib_run": 0.4924,
+    "vib_ratio_ref": 0.0441,
+    "se_ratio_ref": 0.0433,
+    "vib_7d": 0.041,
+    "days_since_repair": 0.0401,
+    "vib_delta_7d": 0.0191,
+    "temp_delta_7d": 0.0072,
+    "temp_7d": 0.0037,
+    "run_hours": -0.0011,
+    "run_hours_7d": -0.0033
+  }
+}

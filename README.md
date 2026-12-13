@@ -12,7 +12,7 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 |-------|-------------|--------|
 | 0 | Product & architecture design | Done |
 | 1 | Data simulator & validation | Done |
-| 2 | ML modules | In progress: Module A v0.1, Module B v0.1 done |
+| 2 | ML modules | Modules A, B, C v0.1 done |
 | 3 | DVC + MLflow | Planned |
 | 4 | API & testing | Planned |
 | 5 | Docker & CI/CD | Planned |
@@ -33,7 +33,7 @@ python -m veltrix.simulator --config configs/simulator.yaml --out data/raw/sim_v
 python -m veltrix.data.validate --dataset data/raw/sim_v1 --config configs/validation.yaml --out data/validated/sim_v1
 python -m veltrix.evaluation.quality_rules --validated data/validated/sim_v1 --truth data/raw/sim_v1/truth --out reports/quality_rules_sim_v1.json
 python -m veltrix.models.forecasting.train --config configs/forecasting.yaml --out reports/forecasting_sim_v1.json
-# Module B uses a 6-year dataset: see docs/07_module_b_anomaly.md
+# Modules B and C use longer datasets: see docs/07 and docs/08
 ```
 
 ## Documentation
@@ -45,4 +45,5 @@ python -m veltrix.models.forecasting.train --config configs/forecasting.yaml --o
 - [Data validation](docs/05_data_validation.md)
 - [Module A: demand forecasting](docs/06_module_a_forecasting.md)
 - [Module B: leak & anomaly detection](docs/07_module_b_anomaly.md)
+- [Module C: pump predictive maintenance](docs/08_module_c_maintenance.md)
 - [Architecture decisions](docs/decisions/)

@@ -1,0 +1,35 @@
+# Module C: pump failure-risk experiment.
+
+# Pump failures are rare (1.5 per pump per year, already higher than real
+# fleets). 10 years, the simulator's maximum, gives 56 failures:
+#   python -m veltrix.simulator --config configs/simulator.yaml --days 3650 --out data/raw/sim_pm
+#   python -m veltrix.data.validate --dataset data/raw/sim_pm --config configs/validation.yaml --out data/validated/sim_pm
+dataset: data/validated/sim_pm     # validated telemetry (feature inputs)
+raw: data/raw/sim_pm               # maintenance_log (operational) + truth/ (labels only)
+seed: 42
+
+horizon_days: 7                    # label: failure within the next 7 days
+
+split:                             # train 2024-2029, val 2030-2031, test 2032-2033
+  val_start: "2030-01-01"
+  test_start: "2032-01-01"
+  # Train rows within horizon_days before a boundary are dropped: their
+  # labels look into the next period.
+
+alerts:
+  max_false_episodes_per_pump_year: 2.0   # chosen on validation, frozen for test
+  warn_days: 14                           # an alert up to 14 days before a failure counts
+  merge_gap_days: 2
+
+models:
+  logistic_regression:
+    C: 1.0
+  random_forest:
+    n_estimators: 300
+    min_samples_leaf: 10
+    max_features: 0.5
+  gradient_boosting:
+    max_iter: 200
+    learning_rate: 0.05
+    max_leaf_nodes: 15
+    min_samples_leaf: 20

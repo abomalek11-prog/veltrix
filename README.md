@@ -16,7 +16,7 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | 1 | Data simulator & validation | Done |
 | 2 | ML modules | Modules A, B, C v0.1 done |
 | 3 | DVC + MLflow | Done: MLflow tracking, registry, quality gates, DVC pipeline |
-| 4 | API & testing | Planned |
+| 4 | API & testing | In progress: FastAPI serving for forecasting and pump risk |
 | 5 | Docker & CI/CD | Planned |
 | 6 | Monitoring | Planned |
 | 7 | Airflow orchestration | Planned |
@@ -38,6 +38,9 @@ dvc metrics show
 # Model registry: quality gate, promotion, rollback (docs/09)
 python -m veltrix.registry gate --model veltrix-demand-h1 --promote
 mlflow ui --backend-store-uri sqlite:///mlflow.db
+
+# Prediction API (docs/11): interactive docs at http://127.0.0.1:8000/docs
+python -m veltrix.serving
 ```
 
 ## Documentation
@@ -52,4 +55,5 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 - [Module C: pump predictive maintenance](docs/08_module_c_maintenance.md)
 - [Experiment tracking, registry, quality gates](docs/09_experiment_tracking_registry.md)
 - [Data versioning & pipelines (DVC)](docs/10_data_versioning_dvc.md)
+- [Prediction API (FastAPI)](docs/11_serving_api.md)
 - [Architecture decisions](docs/decisions/)

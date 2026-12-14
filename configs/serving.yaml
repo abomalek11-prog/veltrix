@@ -1,0 +1,24 @@
+# Models the API serves (Phase 4, docs/11). Each is loaded from the MLflow
+# Model Registry by alias at startup.
+#
+# required: true   -> /ready returns 503 until this model is loaded.
+# required: false  -> the service starts without it; its endpoint returns 503
+#                     with the reason. veltrix-pump-failure has no production
+#                     version yet: v1 failed its quality gate (docs/09).
+
+models:
+  demand-h1:
+    registered_name: veltrix-demand-h1
+    alias: production
+    required: true
+  demand-h24:
+    registered_name: veltrix-demand-h24
+    alias: production
+    required: true
+  pump-failure:
+    registered_name: veltrix-pump-failure
+    alias: production
+    required: false
+    # The decision threshold is chosen on validation data at training time and
+    # stored on the version. Without it the endpoint could not decide "alert".
+    required_tags: [alert_threshold, horizon_days]

@@ -23,7 +23,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import mlflow
 import yaml
@@ -43,6 +43,9 @@ class ModelEntry(BaseModel):
     alias: str = "production"
     required: bool = True  # readiness fails if a required model is not loaded
     required_tags: list[str] = Field(default_factory=list)  # version tags the endpoint needs
+    # sklearn: native estimator (predict / predict_proba).
+    # pyfunc:  generic MLflow model; the leak detector is a pyfunc "model from code".
+    flavor: Literal["sklearn", "pyfunc"] = "sklearn"
 
 
 class ServingConfig(BaseModel):
@@ -132,7 +135,8 @@ def _load(client: MlflowClient, key: str, entry: ModelEntry) -> LoadedModel:
 
     uri = f"models:/{name}/{version}"  # the exact version, not the alias
     try:
-        model = mlflow.sklearn.load_model(uri)
+        flavor = mlflow.sklearn if entry.flavor == "sklearn" else mlflow.pyfunc
+        model = flavor.load_model(uri)
         signature = mlflow.models.get_model_info(uri).signature
     except Exception as exc:  # a corrupt artifact must not take the whole service down
         reason = f"failed to load {name} v{version}: {exc}"

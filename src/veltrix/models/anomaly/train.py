@@ -30,12 +30,15 @@ from veltrix.evaluation.anomaly import (
     hour_level_pr_auc,
     leak_active,
 )
-from veltrix.features.anomaly import build_anomaly_features
+from veltrix.features.anomaly import ANOMALY_FEATURES, build_anomaly_features
 from veltrix.features.demand import hourly_zone_metric
 from veltrix.models.anomaly.detectors import build_detectors
-from veltrix.tracking import dataset_tags, log_candidate_metrics, tracked_run
+from veltrix.models.anomaly.packaging import log_leak_model, select_detector
+from veltrix.models.anomaly.serving_model import SERVABLE_DETECTORS
+from veltrix.tracking import dataset_tags, log_candidate_metrics, numeric_metrics, tracked_run
 
 EXPERIMENT = "veltrix-leak-detection"
+REGISTERED_MODEL = "veltrix-leak-detector"
 
 logger = logging.getLogger("veltrix.anomaly")
 
@@ -125,8 +128,10 @@ def main(argv: list[str] | None = None) -> None:
     budget = cfg.alarm.max_false_alarms_per_zone_month
     gap = cfg.alarm.merge_gap_h
 
+    fitted = {}
     for det in build_detectors(cfg.seed, cfg.isolation_forest):
         det.fit(parts["train"])
+        fitted[det.name] = det
         scores = {s: det.score(parts[s]) for s in ("val", "test")}
         thr = choose_threshold(parts["val"], scores["val"], events, related, budget, gap)
         res = {"threshold_from_val": thr}
@@ -139,13 +144,15 @@ def main(argv: list[str] | None = None) -> None:
         report["detectors"][det.name] = res
         logger.info("%s done", det.name)
 
+    selected = select_detector(report["detectors"])
+    report["selected_detector_on_val"] = selected
+
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
 
-    # --- MLflow: metrics only. The detectors are rules plus an Isolation
-    # Forest with a calibrated threshold, not one sklearn estimator; packaging
-    # them as a single servable model is part of Phase 4.
+    # --- MLflow: metrics of every candidate, plus the selected detector as a
+    # servable model (pyfunc "model from code", see serving_model.py).
     tags = dataset_tags(src, [truth / "truth" / "scenario_events.parquet"])
     with tracked_run(
         EXPERIMENT, "leak-detection", report["config"], tags, enabled=not a.no_track
@@ -156,6 +163,20 @@ def main(argv: list[str] | None = None) -> None:
                 {f"threshold__{n}": d["threshold_from_val"] for n, d in report["detectors"].items()}
             )
             mlflow.log_dict(report, "report.json")
+            sel = report["detectors"][selected]
+            for s in ("val", "test"):
+                mlflow.log_metrics(numeric_metrics(sel[s], f"{s}_"))
+            mlflow.set_tag("selected_model", selected)
+            if selected in SERVABLE_DETECTORS:
+                version = log_leak_model(
+                    fitted[selected],
+                    sel["threshold_from_val"],
+                    parts["val"][ANOMALY_FEATURES].head(50),
+                    REGISTERED_MODEL,
+                )
+                logger.info("selected %s, registered %s v%s", selected, REGISTERED_MODEL, version)
+            else:
+                logger.warning("selected %s cannot be packaged yet: not registered", selected)
 
     for s in ("val", "test"):
         print(f"\n=== {s.upper()} (threshold chosen on val, budget {budget} FA/zone-month) ===")

@@ -1,6 +1,6 @@
 {
   "data": "SIMULATED (VELTRIX simulator); not evidence of real-world performance",
-  "generated_at_utc": "2026-12-14T09:39:17+00:00",
+  "generated_at_utc": "2026-12-14T10:06:24+00:00",
   "config": {
     "dataset": "data/validated/sim_long",
     "truth": "data/raw/sim_long",
@@ -255,5 +255,6 @@
         "hour_level_base_rate": 0.1998
       }
     }
-  }
+  },
+  "selected_detector_on_val": "combined_rule"
 }

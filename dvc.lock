@@ -747,9 +747,9 @@ stages:
       size: 3353
     - path: src/veltrix/models/anomaly
       hash: md5
-      md5: 1ce94043316875ac51a1a061310aac02.dir
-      size: 11646
-      nfiles: 4
+      md5: 7acbcea06594757857542aae23e438a1.dir
+      size: 17787
+      nfiles: 6
     - path: src/veltrix/models/splits.py
       hash: md5
       md5: dbdf69004a4c8db74009e6abc1f4338b
@@ -771,8 +771,8 @@ stages:
     outs:
     - path: reports/anomaly_sim_long.json
       hash: md5
-      md5: 4179c8b796b6ebd3d0c144c4e671ef4b
-      size: 7114
+      md5: bcfafcb2e3a8377be7e361b2a63416b0
+      size: 7162
   train_maintenance:
     cmd: python -m veltrix.models.maintenance.train --config 
       configs/maintenance.yaml --out reports/maintenance_sim_pm.json

@@ -1,6 +1,6 @@
 # 11 — Prediction API (FastAPI)
 
-**Status:** Phase 4, part 1: forecasting and pump-risk serving. Part 2 will add leak detection, which needs its rules and Isolation Forest packaged as one servable model.
+**Status:** Phase 4 complete. Part 1: forecasting and pump risk. Part 2: leak detection (section 7).
 
 ## 1. What it does
 
@@ -18,6 +18,7 @@ python -m veltrix.serving --port 8765 --config configs/serving.yaml
 | `GET /v1/models` | Which version of each model is served, its run id, and why a model is missing. |
 | `POST /v1/forecast/demand` | Zone inflow forecast 1 h and/or 24 h ahead. |
 | `POST /v1/maintenance/pump-risk` | Probability that a pump fails within 7 days, and whether that is an alert. |
+| `POST /v1/leak/check` | Leak score and alarm for one zone-hour, with the evidence behind it. |
 
 Every response carries `x-request-id` (the caller's id is kept if sent) and `x-process-time-ms`. Every prediction names the exact model name and version that produced it, and `data_kind: SIMULATED`.
 
@@ -68,10 +69,52 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/forecast/demand -Bo
 ## 6. Not yet
 
 - Authentication and rate limiting (needed before the API leaves localhost).
-- Leak detection endpoint (part 2).
 - Metrics endpoint for Prometheus (Phase 6). The request id and timing headers are the start of that.
 - A container image and CI (Phase 5).
 
-## 7. Interview answer
+## 7. Leak detection (part 2)
 
-> "The API loads the production alias from the MLflow registry and pins the version, so every response says which model version produced it. Liveness and readiness are separate: a pod without its required models stays alive but gets no traffic. A model that failed its quality gate is simply not served, and its endpoint returns 503 with the reason instead of serving an unapproved model. To avoid training/serving skew, the forecast endpoint takes the raw 168-hour history and reuses the exact training feature function, and a test checks the two produce identical rows. I also profiled it: a 200-tree forest with n_jobs=-1 spent most of a one-row request starting threads, so serving sets n_jobs=1, which cut latency about four times."
+### Packaging: an MLflow "model from code"
+
+The selected detector is a rule (`combined_rule`: the larger of the flow residual and the night-flow ratio, each divided by its robust spread on training data). It is not a scikit-learn estimator, so it cannot use the sklearn flavor.
+
+- MLflow's generic **pyfunc** flavor can wrap any Python object, but by default it **pickles** it. Loading a pickle can run arbitrary code, the same reason Phase 3 uses skops.
+- With **models from code**, MLflow stores the model's source file ([`serving_model.py`](../src/veltrix/models/anomaly/serving_model.py)) and a JSON file of parameters: rule name, fitted scales, alarm threshold. Loading runs that file and reads the JSON. Nothing is unpickled, and a test asserts the artifact has no pickle file.
+- The score is computed by the **same detector class** as in training. A test checks that the packaged model gives identical scores and alarms to the training detector.
+
+### Selection and promotion
+
+| Step | Rule |
+|------|------|
+| Select (`packaging.select_detector`) | On **validation** only: highest event recall, then highest episode precision. Every threshold already meets the false-alarm budget on validation. Result: `combined_rule` (recall 0.824, precision 0.628; `flow_rule` ties on recall with precision 0.612). |
+| Register | `veltrix-leak-detector`, tagged with `detector` and `alarm_threshold` (2.565). Training registers it as part of `dvc repro`. |
+| Gate (`configs/quality_gates.yaml`) | Test event recall >= 0.80 and false alarms <= 1.5 per zone-month: the budget of 1 plus a 50 % margin, the same rule as the pump model. Non-inferiority vs production. |
+| Result (2026-12-14) | v1 **passed** (recall 0.92, 1.09 false alarms per zone-month) and was promoted to `production`. |
+
+Isolation Forest is not servable by this packaging. If validation ever selected it, training would log a warning and register nothing, rather than ship a different detector.
+
+### Endpoint
+
+`POST /v1/leak/check` takes the zone, the hour, **888 hourly flow values (37 days)** and optionally pressure. The night-flow reference needs the 29 nights from 35 to 7 nights before the latest finished night; 37 days covers the worst case (a check at 03:00). Features come from `build_anomaly_features`, the training function (ADR-003). The response gives the score, the threshold, the alarm and the five features as evidence.
+
+- **An alarm is a reason to investigate, not a confirmed leak.** About 48 % of test alarm episodes are false (episode precision 0.523, docs/07).
+- **One hour at a time.** Merging alarm hours into episodes (`alarms.py`) is stateful across hours, so it belongs to the alerting layer (Phases 6–7), not to a stateless prediction call.
+- **Conservative on gaps.** More than 25 % missing flow hours, or a missing check hour, gives 422 instead of a score. Offline evaluation fills missing features with "no evidence"; the API refuses, because a caller can retry with better data and a score built on gaps looks more certain than it is.
+
+### Verification
+
+- **15 tests:** selection rule; parity with training features at 03:00, 04:00, 14:00 and 23:00; pressure optional; the packaged model equals the training detector; no pickle in the artifact; alarm on an injected leak and none without; 422 cases.
+- **Real data, live service (`sim_long` test period, 60 random zone-hours):** 58 scored, with a maximum score difference vs the offline pipeline of 5e-6 (inputs rounded to 4 decimals) and **58/58 identical alarm decisions**. 2 rejected correctly: a Z3 communication outage left 259 of 888 hours missing, and in one case the check hour itself was missing. Median latency 12 ms.
+- **One burst, as an illustration** (`LEAK_BURST-Z1-005`, 26 m3/h, starting 2029-01-30 04:30; truth used only to pick the hours):
+
+| Hour | Score | Alarm |
+|------|-------|-------|
+| 02:00 | 1.13 | no |
+| 04:00 | 2.50 | no |
+| 05:00 | 3.50 | **yes** |
+| 06:00 | 4.01 | yes |
+| 08:00 | 3.77 | yes |
+
+## 8. Interview answer
+
+> "The API loads the production alias from the MLflow registry and pins the version, so every response says which model version produced it. Liveness and readiness are separate: a pod without its required models stays alive but gets no traffic. A model that failed its quality gate is simply not served, and its endpoint returns 503 with the reason instead of serving an unapproved model. To avoid training/serving skew, the forecast endpoint takes the raw 168-hour history and reuses the exact training feature function, and a test checks the two produce identical rows. I also profiled it: a 200-tree forest with n_jobs=-1 spent most of a one-row request starting threads, so serving sets n_jobs=1, which cut latency about four times. The leak detector is a rule, not an estimator, so I packaged it as an MLflow model from code: source plus a JSON of fitted parameters, no pickle, with its own quality gate before it gets the production alias."

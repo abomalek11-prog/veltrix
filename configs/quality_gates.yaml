@@ -32,3 +32,14 @@ veltrix-pump-failure:
     - {metric: test_false_episodes_per_pump_year, op: "<=", value: 3.0}
   relative:
     - {metric: test_pr_auc, better: higher, max_regression: 0.02}
+
+veltrix-leak-detector:
+  absolute:
+    - {metric: test_event_recall, op: ">=", value: 0.80}
+    # Operational budget is 1 false episode per zone-month (configs/anomaly.yaml);
+    # a 50 % margin, the same rule as the pump model, because the threshold is
+    # calibrated on one validation year.
+    - {metric: test_false_alarms_per_zone_month, op: "<=", value: 1.5}
+  relative:
+    - {metric: test_event_recall, better: higher, max_regression: 0.02}
+    - {metric: test_false_alarms_per_zone_month, better: lower, max_regression: 0.10}

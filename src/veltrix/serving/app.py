@@ -9,6 +9,7 @@ Endpoints:
     GET  /v1/models                which version of each model is served, and why not
     POST /v1/forecast/demand       zone inflow forecast, 1 h and/or 24 h ahead
     POST /v1/maintenance/pump-risk probability that a pump fails within 7 days
+    POST /v1/leak/check            leak score and alarm for one zone-hour
 
 Liveness and readiness are separate on purpose: a process that is up but has
 no model must not get traffic (readiness fails), and it must not be killed
@@ -29,12 +30,14 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from veltrix import __version__
-from veltrix.serving.features import FeatureError, forecast_features, zones_of
+from veltrix.serving.features import FeatureError, forecast_features, leak_features, zones_of
 from veltrix.serving.model_store import LoadedModel, ModelStore, load_serving_config
 from veltrix.serving.schemas import (
     ForecastPoint,
     ForecastRequest,
     ForecastResponse,
+    LeakCheckRequest,
+    LeakCheckResponse,
     ModelRef,
     PumpRiskRequest,
     PumpRiskResponse,
@@ -45,6 +48,7 @@ logger = logging.getLogger("veltrix.serving")
 DEFAULT_CONFIG = Path("configs/serving.yaml")
 FORECAST_KEYS = {1: "demand-h1", 24: "demand-h24"}
 PUMP_KEY = "pump-failure"
+LEAK_KEY = "leak-detector"
 
 
 def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONFIG) -> FastAPI:
@@ -151,6 +155,26 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
             alert=proba >= threshold,
             alert_threshold=threshold,
             horizon_days=int(m.tags["horizon_days"]),
+            model=ModelRef(name=m.entry.registered_name, version=m.version),
+        )
+
+    @app.post("/v1/leak/check", response_model=LeakCheckResponse, tags=["leak detection"])
+    def leak_check(req: LeakCheckRequest, request: Request) -> LeakCheckResponse:
+        m = _model(request, LEAK_KEY)
+        try:
+            x = leak_features(req.zone, req.origin, req.flow, req.pressure)
+        except FeatureError as exc:
+            raise HTTPException(422, detail=str(exc)) from exc
+        out = m.model.predict(x[m.feature_names])
+        features = {k: (None if pd.isna(v) else round(float(v), 5)) for k, v in x.iloc[0].items()}
+        return LeakCheckResponse(
+            zone=req.zone,
+            origin=req.origin,
+            score=round(float(out["score"].iloc[0]), 5),
+            alarm_threshold=float(m.tags["alarm_threshold"]),
+            alarm=bool(out["alarm"].iloc[0]),
+            detector=m.tags["detector"],
+            features=features,
             model=ModelRef(name=m.entry.registered_name, version=m.version),
         )
 

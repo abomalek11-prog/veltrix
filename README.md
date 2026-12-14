@@ -16,7 +16,7 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | 1 | Data simulator & validation | Done |
 | 2 | ML modules | Modules A, B, C v0.1 done |
 | 3 | DVC + MLflow | Done: MLflow tracking, registry, quality gates, DVC pipeline |
-| 4 | API & testing | In progress: FastAPI serving for forecasting and pump risk |
+| 4 | API & testing | Done: FastAPI serving for forecasting, pump risk and leak detection |
 | 5 | Docker & CI/CD | Planned |
 | 6 | Monitoring | Planned |
 | 7 | Airflow orchestration | Planned |

@@ -16,7 +16,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from veltrix.serving.features import HISTORY_HOURS
+from veltrix.serving.features import HISTORY_HOURS, LEAK_HISTORY_HOURS
 
 DATA_KIND = "SIMULATED"
 MAX_MISSING_FRACTION = 0.25  # more gaps than this and the lags are mostly imputed by the trees
@@ -135,5 +135,66 @@ class PumpRiskResponse(BaseModel):
     alert: bool
     alert_threshold: float
     horizon_days: int
+    model: ModelRef
+    data_kind: str = DATA_KIND
+
+
+# --- Leak check -----------------------------------------------------------------------
+
+PressureValue = Annotated[float, Field(ge=-50, le=500)]  # metres of head
+
+
+class LeakCheckRequest(_Strict):
+    zone: str = Field(pattern=r"^Z\d+$", examples=["Z1"])
+    origin: datetime = Field(description="The hour to check (hour start), the last value given.")
+    flow: list[FlowValue | None] = Field(
+        min_length=LEAK_HISTORY_HOURS,
+        max_length=LEAK_HISTORY_HOURS,
+        description=f"{LEAK_HISTORY_HOURS} hourly mean zone inlet flows (m3/h, 37 days), "
+        "oldest first, ending at `origin`. null = no trusted readings that hour.",
+    )
+    pressure: list[PressureValue | None] | None = Field(
+        default=None,
+        min_length=LEAK_HISTORY_HOURS,
+        max_length=LEAK_HISTORY_HOURS,
+        description="Optional: hourly mean zone pressure (m), same hours as `flow`. "
+        "The served rule does not use it; it is returned as context.",
+    )
+
+    _origin_naive = field_validator("origin")(_naive)
+
+    @field_validator("origin")
+    @classmethod
+    def _on_the_hour(cls, v: datetime) -> datetime:
+        if (v.minute, v.second, v.microsecond) != (0, 0, 0):
+            raise ValueError("origin must be at the start of an hour")
+        return v
+
+    @field_validator("flow")
+    @classmethod
+    def _enough_flow(cls, v: list[float | None]) -> list[float | None]:
+        missing = sum(x is None for x in v)
+        if missing > MAX_MISSING_FRACTION * len(v):
+            raise ValueError(
+                f"{missing} of {len(v)} hours are missing; at most "
+                f"{MAX_MISSING_FRACTION:.0%} allowed"
+            )
+        if v[-1] is None:
+            raise ValueError("the origin hour (last value) must not be missing")
+        return v
+
+
+class LeakCheckResponse(BaseModel):
+    zone: str
+    origin: datetime
+    score: float = Field(description="Higher = more suspicious. Unitless (robust z-scale).")
+    alarm_threshold: float
+    alarm: bool = Field(
+        description="score > alarm_threshold. A reason to investigate, not a confirmed leak."
+    )
+    detector: str
+    features: dict[str, float | None] = Field(
+        description="The evidence behind the score. null = not computable from the history."
+    )
     model: ModelRef
     data_kind: str = DATA_KIND

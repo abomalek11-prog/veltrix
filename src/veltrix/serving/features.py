@@ -16,6 +16,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
+from veltrix.features.anomaly import ANOMALY_FEATURES, build_anomaly_features
 from veltrix.features.demand import make_supervised
 
 # make_supervised needs, at the origin hour t:
@@ -60,3 +61,41 @@ def forecast_features(
 def zones_of(feature_names: list[str]) -> list[str]:
     """Zones a forecasting model was trained on, from its one-hot input columns."""
     return sorted(c.removeprefix("zone_") for c in feature_names if c.startswith("zone_"))
+
+
+# --- Leak detection ---------------------------------------------------------------
+
+# build_anomaly_features needs, at hour t:
+#   flow_resid168_6h   y[t-173 .. t]
+#   mnf_ratio          the latest finished night (02:00-04:00) and the 29 nights
+#                      from 35 to 7 nights before it. At worst (t = 03:00, so the
+#                      latest finished night is yesterday's) the oldest night hour
+#                      is t - 36 days - 1 h.
+# 37 days of hourly values cover every case.
+LEAK_HISTORY_HOURS = 37 * 24
+
+
+def leak_features(
+    zone: str,
+    origin: datetime,
+    flow: list[float | None],
+    pressure: list[float | None] | None,
+) -> pd.DataFrame:
+    """One-row DataFrame of ANOMALY_FEATURES at `origin`, built with the training code."""
+    if len(flow) != LEAK_HISTORY_HOURS:
+        raise FeatureError(f"flow must have {LEAK_HISTORY_HOURS} hourly values")
+    if pressure is not None and len(pressure) != LEAK_HISTORY_HOURS:
+        raise FeatureError(f"pressure must have {LEAK_HISTORY_HOURS} hourly values")
+    index = pd.date_range(
+        end=pd.Timestamp(origin), periods=LEAK_HISTORY_HOURS, freq="h", name="hour"
+    )
+
+    def frame(values: list[float | None] | None) -> pd.DataFrame:
+        if values is None:
+            arr = np.full(LEAK_HISTORY_HOURS, np.nan)
+        else:
+            arr = np.array([np.nan if v is None else v for v in values], dtype=float)
+        return pd.DataFrame({zone: arr}, index=index)
+
+    feats = build_anomaly_features(frame(flow), frame(pressure))
+    return feats[ANOMALY_FEATURES].iloc[[-1]].reset_index(drop=True)

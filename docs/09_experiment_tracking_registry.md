@@ -45,7 +45,7 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db    # browse at http://127.0.0.
 |------------|------|------------------|
 | `veltrix-demand-forecasting` | one per horizon | `veltrix-demand-h1`, `veltrix-demand-h24` |
 | `veltrix-pump-maintenance` | one | `veltrix-pump-failure` (version tags: `alert_threshold`, `horizon_days`) |
-| `veltrix-leak-detection` | one, metrics and thresholds only | none yet: rules + Isolation Forest are packaged as one servable model in Phase 4 |
+| `veltrix-leak-detection` | one | `veltrix-leak-detector`: the detector selected on validation, packaged as a pyfunc model from code (docs/11) |
 
 ### Model serialization
 

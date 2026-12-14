@@ -22,3 +22,9 @@ models:
     # The decision threshold is chosen on validation data at training time and
     # stored on the version. Without it the endpoint could not decide "alert".
     required_tags: [alert_threshold, horizon_days]
+  leak-detector:
+    registered_name: veltrix-leak-detector
+    alias: production
+    required: true
+    flavor: pyfunc          # rules packaged as an MLflow "model from code" (no pickle)
+    required_tags: [detector, alarm_threshold]

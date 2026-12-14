@@ -13,7 +13,7 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | 0 | Product & architecture design | Done |
 | 1 | Data simulator & validation | Done |
 | 2 | ML modules | Modules A, B, C v0.1 done |
-| 3 | DVC + MLflow | In progress: MLflow tracking, registry, quality gate done |
+| 3 | DVC + MLflow | Done: MLflow tracking, registry, quality gates, DVC pipeline |
 | 4 | API & testing | Planned |
 | 5 | Docker & CI/CD | Planned |
 | 6 | Monitoring | Planned |
@@ -29,11 +29,9 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 pytest
-python -m veltrix.simulator --config configs/simulator.yaml --out data/raw/sim_v1
-python -m veltrix.data.validate --dataset data/raw/sim_v1 --config configs/validation.yaml --out data/validated/sim_v1
-python -m veltrix.evaluation.quality_rules --validated data/validated/sim_v1 --truth data/raw/sim_v1/truth --out reports/quality_rules_sim_v1.json
-python -m veltrix.models.forecasting.train --config configs/forecasting.yaml --out reports/forecasting_sim_v1.json
-# Modules B and C use longer datasets: see docs/07 and docs/08
+# Rebuild data, reports and MLflow runs for all modules (DVC pipeline, docs/10)
+dvc repro
+dvc metrics show
 
 # Model registry: quality gate, promotion, rollback (docs/09)
 python -m veltrix.registry gate --model veltrix-demand-h1 --promote
@@ -51,4 +49,5 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 - [Module B: leak & anomaly detection](docs/07_module_b_anomaly.md)
 - [Module C: pump predictive maintenance](docs/08_module_c_maintenance.md)
 - [Experiment tracking, registry, quality gates](docs/09_experiment_tracking_registry.md)
+- [Data versioning & pipelines (DVC)](docs/10_data_versioning_dvc.md)
 - [Architecture decisions](docs/decisions/)

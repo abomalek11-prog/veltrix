@@ -1,6 +1,6 @@
 # 09 — Experiment Tracking, Model Registry and Quality Gates
 
-**Status:** Phase 3, part 1 (MLflow). Part 2 adds DVC data versioning and pipelines.
+**Status:** Phase 3, part 1 (MLflow). Part 2, DVC data versioning and pipelines, is in [10](10_data_versioning_dvc.md).
 
 ## 1. Why
 

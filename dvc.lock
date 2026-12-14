@@ -1,0 +1,836 @@
+schema: '2.0'
+stages:
+  simulate@sim_v1:
+    cmd: python -m veltrix.simulator --config configs/simulator.yaml --days 730 
+      --out data/raw/sim_v1
+    deps:
+    - path: src/veltrix/simulator
+      hash: md5
+      md5: 38b6b7807bc2cb2b0f86cfd332a84f94.dir
+      size: 54548
+      nfiles: 11
+    params:
+      configs/simulator.yaml:
+        days: 730
+        demand:
+          seasonal_amplitude: 0.15
+          seasonal_peak_day: 200
+          noise_std: 0.05
+          noise_autocorr: 0.9
+        freq_minutes: 15
+        maintenance:
+          inspection_interval_days: 90
+        pumps:
+        - pump_id: P1
+          tank_id: T1
+          rated_flow_m3h: 270
+          rated_head_m: 45
+          start_level_frac: 0.55
+          stop_level_frac: 0.95
+        - pump_id: P2
+          tank_id: T1
+          rated_flow_m3h: 270
+          rated_head_m: 45
+          start_level_frac: 0.35
+          stop_level_frac: 0.85
+        - pump_id: P3
+          tank_id: T2
+          rated_flow_m3h: 400
+          rated_head_m: 50
+          start_level_frac: 0.45
+          stop_level_frac: 0.95
+        - pump_id: P4
+          tank_id: T2
+          rated_flow_m3h: 400
+          rated_head_m: 50
+          start_level_frac: 0.25
+          stop_level_frac: 0.85
+        scenarios:
+          leak_gradual:
+            rate_per_zone_per_year: 3
+            magnitude_frac:
+            - 0.03
+            - 0.15
+            ramp_days:
+            - 3
+            - 20
+            duration_days:
+            - 10
+            - 60
+          leak_burst:
+            rate_per_zone_per_year: 2
+            magnitude_frac:
+            - 0.2
+            - 0.6
+            ramp_days:
+            - 0
+            - 0
+            duration_days:
+            - 0.08
+            - 1.0
+          pump_failure:
+            rate_per_pump_per_year: 1.5
+            degradation_days:
+            - 14
+            - 60
+            repair_days:
+            - 1
+            - 4
+          sensor_fault:
+            rate_per_sensor_per_year: 0.5
+            stuck_share: 0.5
+            duration_days:
+            - 1
+            - 14
+            drift_total_frac:
+            - 0.05
+            - 0.2
+        seed: 42
+        sensors:
+          noise:
+            flow:
+              relative_std: 0.01
+              absolute_std: 0.5
+              resolution: 0.1
+              low_cutoff: 2.0
+            pressure:
+              relative_std: 0.0
+              absolute_std: 0.15
+              resolution: 0.01
+            tank_level:
+              relative_std: 0.0
+              absolute_std: 0.01
+              resolution: 0.01
+            power:
+              relative_std: 0.01
+              absolute_std: 0.2
+              resolution: 0.1
+              low_cutoff: 1.0
+            vibration:
+              relative_std: 0.05
+              absolute_std: 0.05
+              resolution: 0.01
+            temperature:
+              relative_std: 0.0
+              absolute_std: 0.3
+              resolution: 0.1
+          dropout_prob: 0.002
+          outage_rate_per_30d: 0.5
+          outage_mean_hours: 3.0
+        start: '2024-01-01T00:00:00'
+        tanks:
+        - tank_id: T1
+          capacity_m3: 3000
+          max_level_m: 6.0
+          initial_level_frac: 0.7
+          pump_rotation_days: 7
+        - tank_id: T2
+          capacity_m3: 3500
+          max_level_m: 7.0
+          initial_level_frac: 0.7
+          pump_rotation_days: 7
+        zones:
+        - zone_id: Z1
+          type: residential
+          base_demand_m3h: 120
+          tank_id: T1
+          elevation_head_m: 32
+          headloss_at_mean_m: 3
+        - zone_id: Z2
+          type: residential
+          base_demand_m3h: 85
+          tank_id: T1
+          elevation_head_m: 28
+          headloss_at_mean_m: 2.5
+        - zone_id: Z3
+          type: commercial
+          base_demand_m3h: 60
+          tank_id: T2
+          elevation_head_m: 35
+          headloss_at_mean_m: 2.5
+        - zone_id: Z4
+          type: industrial
+          base_demand_m3h: 150
+          tank_id: T2
+          elevation_head_m: 30
+          headloss_at_mean_m: 4
+    outs:
+    - path: data/raw/sim_v1
+      hash: md5
+      md5: 281c0a3dcce713bb9480182f168f5963.dir
+      size: 23366127
+      nfiles: 6
+  simulate@sim_long:
+    cmd: python -m veltrix.simulator --config configs/simulator.yaml --days 2190
+      --out data/raw/sim_long
+    deps:
+    - path: src/veltrix/simulator
+      hash: md5
+      md5: 38b6b7807bc2cb2b0f86cfd332a84f94.dir
+      size: 54548
+      nfiles: 11
+    params:
+      configs/simulator.yaml:
+        days: 730
+        demand:
+          seasonal_amplitude: 0.15
+          seasonal_peak_day: 200
+          noise_std: 0.05
+          noise_autocorr: 0.9
+        freq_minutes: 15
+        maintenance:
+          inspection_interval_days: 90
+        pumps:
+        - pump_id: P1
+          tank_id: T1
+          rated_flow_m3h: 270
+          rated_head_m: 45
+          start_level_frac: 0.55
+          stop_level_frac: 0.95
+        - pump_id: P2
+          tank_id: T1
+          rated_flow_m3h: 270
+          rated_head_m: 45
+          start_level_frac: 0.35
+          stop_level_frac: 0.85
+        - pump_id: P3
+          tank_id: T2
+          rated_flow_m3h: 400
+          rated_head_m: 50
+          start_level_frac: 0.45
+          stop_level_frac: 0.95
+        - pump_id: P4
+          tank_id: T2
+          rated_flow_m3h: 400
+          rated_head_m: 50
+          start_level_frac: 0.25
+          stop_level_frac: 0.85
+        scenarios:
+          leak_gradual:
+            rate_per_zone_per_year: 3
+            magnitude_frac:
+            - 0.03
+            - 0.15
+            ramp_days:
+            - 3
+            - 20
+            duration_days:
+            - 10
+            - 60
+          leak_burst:
+            rate_per_zone_per_year: 2
+            magnitude_frac:
+            - 0.2
+            - 0.6
+            ramp_days:
+            - 0
+            - 0
+            duration_days:
+            - 0.08
+            - 1.0
+          pump_failure:
+            rate_per_pump_per_year: 1.5
+            degradation_days:
+            - 14
+            - 60
+            repair_days:
+            - 1
+            - 4
+          sensor_fault:
+            rate_per_sensor_per_year: 0.5
+            stuck_share: 0.5
+            duration_days:
+            - 1
+            - 14
+            drift_total_frac:
+            - 0.05
+            - 0.2
+        seed: 42
+        sensors:
+          noise:
+            flow:
+              relative_std: 0.01
+              absolute_std: 0.5
+              resolution: 0.1
+              low_cutoff: 2.0
+            pressure:
+              relative_std: 0.0
+              absolute_std: 0.15
+              resolution: 0.01
+            tank_level:
+              relative_std: 0.0
+              absolute_std: 0.01
+              resolution: 0.01
+            power:
+              relative_std: 0.01
+              absolute_std: 0.2
+              resolution: 0.1
+              low_cutoff: 1.0
+            vibration:
+              relative_std: 0.05
+              absolute_std: 0.05
+              resolution: 0.01
+            temperature:
+              relative_std: 0.0
+              absolute_std: 0.3
+              resolution: 0.1
+          dropout_prob: 0.002
+          outage_rate_per_30d: 0.5
+          outage_mean_hours: 3.0
+        start: '2024-01-01T00:00:00'
+        tanks:
+        - tank_id: T1
+          capacity_m3: 3000
+          max_level_m: 6.0
+          initial_level_frac: 0.7
+          pump_rotation_days: 7
+        - tank_id: T2
+          capacity_m3: 3500
+          max_level_m: 7.0
+          initial_level_frac: 0.7
+          pump_rotation_days: 7
+        zones:
+        - zone_id: Z1
+          type: residential
+          base_demand_m3h: 120
+          tank_id: T1
+          elevation_head_m: 32
+          headloss_at_mean_m: 3
+        - zone_id: Z2
+          type: residential
+          base_demand_m3h: 85
+          tank_id: T1
+          elevation_head_m: 28
+          headloss_at_mean_m: 2.5
+        - zone_id: Z3
+          type: commercial
+          base_demand_m3h: 60
+          tank_id: T2
+          elevation_head_m: 35
+          headloss_at_mean_m: 2.5
+        - zone_id: Z4
+          type: industrial
+          base_demand_m3h: 150
+          tank_id: T2
+          elevation_head_m: 30
+          headloss_at_mean_m: 4
+    outs:
+    - path: data/raw/sim_long
+      hash: md5
+      md5: 24a72788d0f5b97640ca574f5e0c57d6.dir
+      size: 66481027
+      nfiles: 6
+  simulate@sim_pm:
+    cmd: python -m veltrix.simulator --config configs/simulator.yaml --days 3650
+      --out data/raw/sim_pm
+    deps:
+    - path: src/veltrix/simulator
+      hash: md5
+      md5: 38b6b7807bc2cb2b0f86cfd332a84f94.dir
+      size: 54548
+      nfiles: 11
+    params:
+      configs/simulator.yaml:
+        days: 730
+        demand:
+          seasonal_amplitude: 0.15
+          seasonal_peak_day: 200
+          noise_std: 0.05
+          noise_autocorr: 0.9
+        freq_minutes: 15
+        maintenance:
+          inspection_interval_days: 90
+        pumps:
+        - pump_id: P1
+          tank_id: T1
+          rated_flow_m3h: 270
+          rated_head_m: 45
+          start_level_frac: 0.55
+          stop_level_frac: 0.95
+        - pump_id: P2
+          tank_id: T1
+          rated_flow_m3h: 270
+          rated_head_m: 45
+          start_level_frac: 0.35
+          stop_level_frac: 0.85
+        - pump_id: P3
+          tank_id: T2
+          rated_flow_m3h: 400
+          rated_head_m: 50
+          start_level_frac: 0.45
+          stop_level_frac: 0.95
+        - pump_id: P4
+          tank_id: T2
+          rated_flow_m3h: 400
+          rated_head_m: 50
+          start_level_frac: 0.25
+          stop_level_frac: 0.85
+        scenarios:
+          leak_gradual:
+            rate_per_zone_per_year: 3
+            magnitude_frac:
+            - 0.03
+            - 0.15
+            ramp_days:
+            - 3
+            - 20
+            duration_days:
+            - 10
+            - 60
+          leak_burst:
+            rate_per_zone_per_year: 2
+            magnitude_frac:
+            - 0.2
+            - 0.6
+            ramp_days:
+            - 0
+            - 0
+            duration_days:
+            - 0.08
+            - 1.0
+          pump_failure:
+            rate_per_pump_per_year: 1.5
+            degradation_days:
+            - 14
+            - 60
+            repair_days:
+            - 1
+            - 4
+          sensor_fault:
+            rate_per_sensor_per_year: 0.5
+            stuck_share: 0.5
+            duration_days:
+            - 1
+            - 14
+            drift_total_frac:
+            - 0.05
+            - 0.2
+        seed: 42
+        sensors:
+          noise:
+            flow:
+              relative_std: 0.01
+              absolute_std: 0.5
+              resolution: 0.1
+              low_cutoff: 2.0
+            pressure:
+              relative_std: 0.0
+              absolute_std: 0.15
+              resolution: 0.01
+            tank_level:
+              relative_std: 0.0
+              absolute_std: 0.01
+              resolution: 0.01
+            power:
+              relative_std: 0.01
+              absolute_std: 0.2
+              resolution: 0.1
+              low_cutoff: 1.0
+            vibration:
+              relative_std: 0.05
+              absolute_std: 0.05
+              resolution: 0.01
+            temperature:
+              relative_std: 0.0
+              absolute_std: 0.3
+              resolution: 0.1
+          dropout_prob: 0.002
+          outage_rate_per_30d: 0.5
+          outage_mean_hours: 3.0
+        start: '2024-01-01T00:00:00'
+        tanks:
+        - tank_id: T1
+          capacity_m3: 3000
+          max_level_m: 6.0
+          initial_level_frac: 0.7
+          pump_rotation_days: 7
+        - tank_id: T2
+          capacity_m3: 3500
+          max_level_m: 7.0
+          initial_level_frac: 0.7
+          pump_rotation_days: 7
+        zones:
+        - zone_id: Z1
+          type: residential
+          base_demand_m3h: 120
+          tank_id: T1
+          elevation_head_m: 32
+          headloss_at_mean_m: 3
+        - zone_id: Z2
+          type: residential
+          base_demand_m3h: 85
+          tank_id: T1
+          elevation_head_m: 28
+          headloss_at_mean_m: 2.5
+        - zone_id: Z3
+          type: commercial
+          base_demand_m3h: 60
+          tank_id: T2
+          elevation_head_m: 35
+          headloss_at_mean_m: 2.5
+        - zone_id: Z4
+          type: industrial
+          base_demand_m3h: 150
+          tank_id: T2
+          elevation_head_m: 30
+          headloss_at_mean_m: 4
+    outs:
+    - path: data/raw/sim_pm
+      hash: md5
+      md5: 71ebba523fcf20106c66b3a30e898812.dir
+      size: 106536054
+      nfiles: 6
+  validate@sim_v1:
+    cmd: python -m veltrix.data.validate --dataset data/raw/sim_v1 --config 
+      configs/validation.yaml --out data/validated/sim_v1
+    deps:
+    - path: data/raw/sim_v1
+      hash: md5
+      md5: 281c0a3dcce713bb9480182f168f5963.dir
+      size: 23366127
+      nfiles: 6
+    - path: src/veltrix/data
+      hash: md5
+      md5: 9676a377b3e5fb25f3975ad643edf1cc.dir
+      size: 14059
+      nfiles: 5
+    params:
+      configs/validation.yaml:
+        expected_freq_minutes: 15
+        metrics:
+          flow:
+            min: -1.0
+            max: 2000
+            stuck_min_run: 8
+            stuck_ignore:
+            - 0.0
+          pressure:
+            min: -1.0
+            max: 100
+            stuck_min_run: 8
+          tank_level:
+            min: -0.1
+            max: 20
+            stuck_min_run: 8
+          power:
+            min: -1.0
+            max: 500
+            stuck_min_run: 8
+            stuck_ignore:
+            - 0.0
+          vibration:
+            min: 0.0
+            max: 50
+            stuck_min_run: 8
+          temperature:
+            min: -20
+            max: 150
+            stuck_min_run: 8
+        sensor_overrides:
+          LT-T1:
+            max: 6.2
+          LT-T2:
+            max: 7.2
+    outs:
+    - path: data/validated/sim_v1
+      hash: md5
+      md5: 3b1e2c847479349f991a8e3cfc147b81.dir
+      size: 4084078
+      nfiles: 4
+  validate@sim_long:
+    cmd: python -m veltrix.data.validate --dataset data/raw/sim_long --config 
+      configs/validation.yaml --out data/validated/sim_long
+    deps:
+    - path: data/raw/sim_long
+      hash: md5
+      md5: 24a72788d0f5b97640ca574f5e0c57d6.dir
+      size: 66481027
+      nfiles: 6
+    - path: src/veltrix/data
+      hash: md5
+      md5: 9676a377b3e5fb25f3975ad643edf1cc.dir
+      size: 14059
+      nfiles: 5
+    params:
+      configs/validation.yaml:
+        expected_freq_minutes: 15
+        metrics:
+          flow:
+            min: -1.0
+            max: 2000
+            stuck_min_run: 8
+            stuck_ignore:
+            - 0.0
+          pressure:
+            min: -1.0
+            max: 100
+            stuck_min_run: 8
+          tank_level:
+            min: -0.1
+            max: 20
+            stuck_min_run: 8
+          power:
+            min: -1.0
+            max: 500
+            stuck_min_run: 8
+            stuck_ignore:
+            - 0.0
+          vibration:
+            min: 0.0
+            max: 50
+            stuck_min_run: 8
+          temperature:
+            min: -20
+            max: 150
+            stuck_min_run: 8
+        sensor_overrides:
+          LT-T1:
+            max: 6.2
+          LT-T2:
+            max: 7.2
+    outs:
+    - path: data/validated/sim_long
+      hash: md5
+      md5: 8f382f726b54171cded817d14a23ec9e.dir
+      size: 12251121
+      nfiles: 4
+  validate@sim_pm:
+    cmd: python -m veltrix.data.validate --dataset data/raw/sim_pm --config 
+      configs/validation.yaml --out data/validated/sim_pm
+    deps:
+    - path: data/raw/sim_pm
+      hash: md5
+      md5: 71ebba523fcf20106c66b3a30e898812.dir
+      size: 106536054
+      nfiles: 6
+    - path: src/veltrix/data
+      hash: md5
+      md5: 9676a377b3e5fb25f3975ad643edf1cc.dir
+      size: 14059
+      nfiles: 5
+    params:
+      configs/validation.yaml:
+        expected_freq_minutes: 15
+        metrics:
+          flow:
+            min: -1.0
+            max: 2000
+            stuck_min_run: 8
+            stuck_ignore:
+            - 0.0
+          pressure:
+            min: -1.0
+            max: 100
+            stuck_min_run: 8
+          tank_level:
+            min: -0.1
+            max: 20
+            stuck_min_run: 8
+          power:
+            min: -1.0
+            max: 500
+            stuck_min_run: 8
+            stuck_ignore:
+            - 0.0
+          vibration:
+            min: 0.0
+            max: 50
+            stuck_min_run: 8
+          temperature:
+            min: -20
+            max: 150
+            stuck_min_run: 8
+        sensor_overrides:
+          LT-T1:
+            max: 6.2
+          LT-T2:
+            max: 7.2
+    outs:
+    - path: data/validated/sim_pm
+      hash: md5
+      md5: 3fb4201bfc5315b95bacf5167047f795.dir
+      size: 20434388
+      nfiles: 4
+  quality_rules:
+    cmd: python -m veltrix.evaluation.quality_rules --validated 
+      data/validated/sim_v1 --truth data/raw/sim_v1/truth --out 
+      reports/quality_rules_sim_v1.json
+    deps:
+    - path: data/raw/sim_v1
+      hash: md5
+      md5: 281c0a3dcce713bb9480182f168f5963.dir
+      size: 23366127
+      nfiles: 6
+    - path: data/validated/sim_v1
+      hash: md5
+      md5: 3b1e2c847479349f991a8e3cfc147b81.dir
+      size: 4084078
+      nfiles: 4
+    - path: src/veltrix/evaluation/quality_rules.py
+      hash: md5
+      md5: 7be47257d54bc007052badda95e4a960
+      size: 5167
+    outs:
+    - path: reports/quality_rules_sim_v1.json
+      hash: md5
+      md5: 0da8e0103850ee5b8ea4d4a9ff7847ac
+      size: 679
+  train_forecasting:
+    cmd: python -m veltrix.models.forecasting.train --config 
+      configs/forecasting.yaml --out reports/forecasting_sim_v1.json
+    deps:
+    - path: data/validated/sim_v1
+      hash: md5
+      md5: 3b1e2c847479349f991a8e3cfc147b81.dir
+      size: 4084078
+      nfiles: 4
+    - path: src/veltrix/evaluation/forecasting.py
+      hash: md5
+      md5: d022d452a4e75db4ffffa8ccb3cbb677
+      size: 1665
+    - path: src/veltrix/features/demand.py
+      hash: md5
+      md5: fb96a1cfa198d74260ef3fbe2d1908ea
+      size: 5464
+    - path: src/veltrix/models/forecasting
+      hash: md5
+      md5: b1bd78699a8219615fe5d38d36b32436.dir
+      size: 11183
+      nfiles: 3
+    - path: src/veltrix/models/splits.py
+      hash: md5
+      md5: dbdf69004a4c8db74009e6abc1f4338b
+      size: 1642
+    params:
+      configs/forecasting.yaml:
+        dataset: data/validated/sim_v1
+        horizons_h:
+        - 1
+        - 24
+        models:
+          linear_regression: {}
+          random_forest:
+            n_estimators: 200
+            min_samples_leaf: 5
+            max_features: 0.5
+        seed: 42
+        split:
+          val_start: '2025-07-01'
+          test_start: '2025-10-01'
+          embargo_hours: 168
+    outs:
+    - path: reports/forecasting_sim_v1.json
+      hash: md5
+      md5: 1ca63ab9cb173cfdca3dbda0b50f4767
+      size: 16577
+  train_anomaly:
+    cmd: python -m veltrix.models.anomaly.train --config configs/anomaly.yaml 
+      --out reports/anomaly_sim_long.json
+    deps:
+    - path: data/raw/sim_long
+      hash: md5
+      md5: 24a72788d0f5b97640ca574f5e0c57d6.dir
+      size: 66481027
+      nfiles: 6
+    - path: data/validated/sim_long
+      hash: md5
+      md5: 8f382f726b54171cded817d14a23ec9e.dir
+      size: 12251121
+      nfiles: 4
+    - path: src/veltrix/evaluation/anomaly.py
+      hash: md5
+      md5: 8cd997c8835d625ac68db7d8e02db131
+      size: 6852
+    - path: src/veltrix/features/anomaly.py
+      hash: md5
+      md5: c724e5433e2d1131ab07c53ba2871ffd
+      size: 3353
+    - path: src/veltrix/models/anomaly
+      hash: md5
+      md5: 1ce94043316875ac51a1a061310aac02.dir
+      size: 11646
+      nfiles: 4
+    - path: src/veltrix/models/splits.py
+      hash: md5
+      md5: dbdf69004a4c8db74009e6abc1f4338b
+      size: 1642
+    params:
+      configs/anomaly.yaml:
+        alarm:
+          max_false_alarms_per_zone_month: 1.0
+          merge_gap_h: 3
+        dataset: data/validated/sim_long
+        isolation_forest:
+          n_estimators: 200
+          max_samples: 512
+        seed: 42
+        split:
+          val_start: '2028-01-01'
+          test_start: '2029-01-01'
+        truth: data/raw/sim_long
+    outs:
+    - path: reports/anomaly_sim_long.json
+      hash: md5
+      md5: 4179c8b796b6ebd3d0c144c4e671ef4b
+      size: 7114
+  train_maintenance:
+    cmd: python -m veltrix.models.maintenance.train --config 
+      configs/maintenance.yaml --out reports/maintenance_sim_pm.json
+    deps:
+    - path: data/raw/sim_pm
+      hash: md5
+      md5: 71ebba523fcf20106c66b3a30e898812.dir
+      size: 106536054
+      nfiles: 6
+    - path: data/validated/sim_pm
+      hash: md5
+      md5: 3fb4201bfc5315b95bacf5167047f795.dir
+      size: 20434388
+      nfiles: 4
+    - path: src/veltrix/evaluation/maintenance.py
+      hash: md5
+      md5: dfff76d9c0899f38be4b9bba78b25368
+      size: 5146
+    - path: src/veltrix/features/maintenance.py
+      hash: md5
+      md5: 61c162166ba492bb36c560c68651582f
+      size: 5948
+    - path: src/veltrix/models/maintenance
+      hash: md5
+      md5: 552017b5176660c45a308ef99b2867a6.dir
+      size: 11859
+      nfiles: 3
+    - path: src/veltrix/models/splits.py
+      hash: md5
+      md5: dbdf69004a4c8db74009e6abc1f4338b
+      size: 1642
+    params:
+      configs/maintenance.yaml:
+        alerts:
+          max_false_episodes_per_pump_year: 2.0
+          warn_days: 14
+          merge_gap_days: 2
+        dataset: data/validated/sim_pm
+        horizon_days: 7
+        models:
+          logistic_regression:
+            C: 1.0
+          random_forest:
+            n_estimators: 300
+            min_samples_leaf: 10
+            max_features: 0.5
+          gradient_boosting:
+            max_iter: 200
+            learning_rate: 0.05
+            max_leaf_nodes: 15
+            min_samples_leaf: 20
+        raw: data/raw/sim_pm
+        seed: 42
+        split:
+          val_start: '2030-01-01'
+          test_start: '2032-01-01'
+    outs:
+    - path: reports/maintenance_sim_pm.json
+      hash: md5
+      md5: 0acb9771bf7a4ee85b2756ec33721033
+      size: 12433

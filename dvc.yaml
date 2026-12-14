@@ -1,0 +1,94 @@
+# VELTRIX data + training pipeline (DVC).
+#
+#   dvc repro            # rebuild only the stages whose inputs changed
+#   dvc dag              # show the stage graph
+#   dvc metrics show     # report metrics tracked in Git
+#   dvc push / dvc pull  # sync data/ with the DVC remote (docs/10)
+#
+# Data under data/ is versioned by DVC (content hashes in dvc.lock), never by Git.
+# Reports under reports/ are small JSON files: Git keeps them (cache: false), and
+# DVC reads them as metrics.
+
+vars:
+  - datasets:
+      sim_v1:   {days: 730}    # Module A + data-quality rules
+      sim_long: {days: 2190}   # Module B (6 years: enough leaks to compare detectors)
+      sim_pm:   {days: 3650}   # Module C (10 years: enough pump failures)
+
+stages:
+  simulate:
+    foreach: ${datasets}
+    do:
+      cmd: python -m veltrix.simulator --config configs/simulator.yaml --days ${item.days} --out data/raw/${key}
+      deps:
+        - src/veltrix/simulator
+      params:
+        - configs/simulator.yaml:
+      outs:
+        - data/raw/${key}
+
+  validate:
+    foreach: ${datasets}
+    do:
+      cmd: python -m veltrix.data.validate --dataset data/raw/${key} --config configs/validation.yaml --out data/validated/${key}
+      deps:
+        - data/raw/${key}
+        - src/veltrix/data
+      params:
+        - configs/validation.yaml:
+      outs:
+        - data/validated/${key}
+
+  quality_rules:
+    cmd: python -m veltrix.evaluation.quality_rules --validated data/validated/sim_v1 --truth data/raw/sim_v1/truth --out reports/quality_rules_sim_v1.json
+    deps:
+      - data/validated/sim_v1
+      - data/raw/sim_v1
+      - src/veltrix/evaluation/quality_rules.py
+    metrics:
+      - reports/quality_rules_sim_v1.json:
+          cache: false
+
+  train_forecasting:
+    cmd: python -m veltrix.models.forecasting.train --config configs/forecasting.yaml --out reports/forecasting_sim_v1.json
+    deps:
+      - data/validated/sim_v1
+      - src/veltrix/features/demand.py
+      - src/veltrix/models/splits.py
+      - src/veltrix/models/forecasting
+      - src/veltrix/evaluation/forecasting.py
+    params:
+      - configs/forecasting.yaml:
+    metrics:
+      - reports/forecasting_sim_v1.json:
+          cache: false
+
+  train_anomaly:
+    cmd: python -m veltrix.models.anomaly.train --config configs/anomaly.yaml --out reports/anomaly_sim_long.json
+    deps:
+      - data/validated/sim_long
+      - data/raw/sim_long
+      - src/veltrix/features/anomaly.py
+      - src/veltrix/models/splits.py
+      - src/veltrix/models/anomaly
+      - src/veltrix/evaluation/anomaly.py
+    params:
+      - configs/anomaly.yaml:
+    metrics:
+      - reports/anomaly_sim_long.json:
+          cache: false
+
+  train_maintenance:
+    cmd: python -m veltrix.models.maintenance.train --config configs/maintenance.yaml --out reports/maintenance_sim_pm.json
+    deps:
+      - data/validated/sim_pm
+      - data/raw/sim_pm
+      - src/veltrix/features/maintenance.py
+      - src/veltrix/models/splits.py
+      - src/veltrix/models/maintenance
+      - src/veltrix/evaluation/maintenance.py
+    params:
+      - configs/maintenance.yaml:
+    metrics:
+      - reports/maintenance_sim_pm.json:
+          cache: false

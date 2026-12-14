@@ -2,6 +2,8 @@
 
 **Intelligence Beyond Infrastructure.**
 
+![VELTRIX results on simulated data](docs/assets/cover.png)
+
 VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the operational health of a water distribution network. It covers demand forecasting, leak and anomaly detection, and pump predictive maintenance, combined into a single infrastructure-health layer.
 
 > **Note:** VELTRIX currently runs on data from a configurable **synthetic simulator**. Reported metrics describe performance on simulated data only and do not demonstrate real-world accuracy.

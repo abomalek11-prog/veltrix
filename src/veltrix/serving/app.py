@@ -57,7 +57,7 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if store is None:
-            app.state.store = ModelStore.from_registry(load_serving_config(config_path))
+            app.state.store = ModelStore.from_environment(load_serving_config(config_path))
         else:
             app.state.store = store
         yield

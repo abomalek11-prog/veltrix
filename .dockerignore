@@ -1,0 +1,10 @@
+# Allowlist: ignore everything, then name what the build needs. New local
+# files (data, mlflow.db, .env) can never slip into the image.
+*
+!pyproject.toml
+!README.md
+!requirements/serving.txt
+!configs/serving.yaml
+!src
+**/__pycache__
+**/*.egg-info

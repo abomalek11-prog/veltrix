@@ -1,0 +1,13 @@
+# What the API container needs, and nothing else: no DVC, no pytest, no pyarrow.
+# mlflow-skinny loads models without the tracking server and its database stack.
+# Locked to serving.txt (docs/12).
+fastapi
+mlflow-skinny
+numpy
+pandas
+pydantic
+pyyaml
+scikit-learn
+scipy
+skops
+uvicorn

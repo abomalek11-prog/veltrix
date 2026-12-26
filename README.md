@@ -1,5 +1,7 @@
 # VELTRIX
 
+[![CI](https://github.com/abomalek11-prog/veltrix/actions/workflows/ci.yml/badge.svg)](https://github.com/abomalek11-prog/veltrix/actions/workflows/ci.yml)
+
 **Intelligence Beyond Infrastructure.**
 
 ![VELTRIX results on simulated data](docs/assets/cover.png)
@@ -17,7 +19,7 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | 2 | ML modules | Modules A, B, C v0.1 done |
 | 3 | DVC + MLflow | Done: MLflow tracking, registry, quality gates, DVC pipeline |
 | 4 | API & testing | Done: FastAPI serving for forecasting, pump risk and leak detection |
-| 5 | Docker & CI/CD | Planned |
+| 5 | Docker & CI/CD | Done: container, model bundle, CI on Linux. The image is not published yet |
 | 6 | Monitoring | Planned |
 | 7 | Airflow orchestration | Planned |
 | 8 | Kubernetes & Terraform | Planned |
@@ -41,6 +43,10 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 # Prediction API (docs/11): interactive docs at http://127.0.0.1:8000/docs
 python -m veltrix.serving
+
+# The same API in a Linux container (docs/12)
+python -m veltrix.serving.bundle
+docker compose up --build
 ```
 
 ## Documentation
@@ -56,4 +62,5 @@ python -m veltrix.serving
 - [Experiment tracking, registry, quality gates](docs/09_experiment_tracking_registry.md)
 - [Data versioning & pipelines (DVC)](docs/10_data_versioning_dvc.md)
 - [Prediction API (FastAPI)](docs/11_serving_api.md)
+- [Container and CI](docs/12_docker_ci.md)
 - [Architecture decisions](docs/decisions/)

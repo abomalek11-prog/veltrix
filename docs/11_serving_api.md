@@ -70,7 +70,6 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/forecast/demand -Bo
 
 - Authentication and rate limiting (needed before the API leaves localhost).
 - Metrics endpoint for Prometheus (Phase 6). The request id and timing headers are the start of that.
-- A container image and CI (Phase 5).
 
 ## 7. Leak detection (part 2)
 

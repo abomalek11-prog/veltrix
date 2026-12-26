@@ -191,8 +191,14 @@ def _from_bundle(root: Path, item: dict | None, key: str, entry: ModelEntry) -> 
     # Verify BEFORE loading: the leak model's folder contains code that runs on
     # load. This detects a damaged or partly copied bundle. It is not a
     # signature: whoever can rewrite bundle.json can also rewrite the hashes.
-    if reason is None and file_hashes(root / key) != item["files"]:
-        reason = f"{entry.registered_name} v{version}: bundle files do not match their checksums"
+    if reason is None:
+        try:
+            # rglob skips an unreadable folder silently; listdir reports it.
+            os.listdir(root / key)
+            if file_hashes(root / key) != item["files"]:
+                reason = f"{entry.registered_name} v{version}: files do not match their checksums"
+        except OSError as exc:
+            reason = f"{entry.registered_name} v{version}: cannot read bundle files: {exc}"
     if reason:
         logger.error("%s: %s", key, reason)
         return LoadedModel(key, entry, ready=False, version=version, reason=reason)

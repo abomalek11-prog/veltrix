@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 
 import mlflow
@@ -82,6 +83,19 @@ def test_damaged_model_is_not_loaded(bundle, damage):
     store = ModelStore.from_bundle(CONFIG, bundle)
     assert "checksums" in store.get("leak-detector").reason
     assert store.get("demand-h1").ready and not store.ready
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permissions")
+def test_bundle_is_readable_by_other_users(exported):
+    # Regression: folders were mode 700, so the container's user saw them as empty.
+    for p in (exported[0], *exported[0].rglob("*")):
+        assert p.stat().st_mode & 0o777 == (0o755 if p.is_dir() else 0o644), p
+
+
+def test_unreadable_model_is_reported_as_such(bundle):
+    shutil.rmtree(bundle / "leak-detector")
+    store = ModelStore.from_bundle(CONFIG, bundle)
+    assert "cannot read bundle files" in store.get("leak-detector").reason
 
 
 def test_missing_bundle_starts_but_is_not_ready(tmp_path):

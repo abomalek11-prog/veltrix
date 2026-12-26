@@ -70,10 +70,11 @@ Checked on 2026-12-26 on the development laptop (Docker Desktop, 7.7 GB RAM), wi
 
 Three requests prove the packaging, not the accuracy. Accuracy is in docs/06 to docs/08.
 
-## 6. Two bugs only the container showed
+## 6. Three bugs only the container showed
 
 1. **Hidden database call.** `mlflow.models.get_model_info()` on a local folder still queries the tracking database for the logged model. The service now reads the signature from the `MLmodel` file.
 2. **Windows path inside the leak model.** MLflow stores the absolute path of a "model from code" and takes its base name on load. On Linux, `C:\...\serving_model.py` has no `/`, so the base name is the whole string and loading fails. The export rewrites it to the file name. All 172 tests on Windows had passed with this bug present.
+3. **Folder permissions.** Found by the first CI run. On Linux the exported model folders kept mode 700 from a temporary folder, so the container's user saw them as empty and the service reported a checksum mismatch. The export now sets 755/644, and an unreadable folder is reported as unreadable.
 
 ## 7. Not yet
 
@@ -83,4 +84,4 @@ Three requests prove the packaging, not the accuracy. Accuracy is in docs/06 to 
 
 ## 8. Interview answer
 
-> "The image holds only code. Models are exported from the registry as a checksummed bundle and mounted read-only, so a model rollback needs no rebuild and the quality gate still decides what is deployable. The image is multi-stage, runs as non-root on a read-only file system, and installs a hash-locked dependency list that matches the training versions. CI runs the tests on Linux, then starts the real container and calls it. Running it in a container found two bugs that every unit test on Windows had missed, including a Windows path stored inside an MLflow model."
+> "The image holds only code. Models are exported from the registry as a checksummed bundle and mounted read-only, so a model rollback needs no rebuild and the quality gate still decides what is deployable. The image is multi-stage, runs as non-root on a read-only file system, and installs a hash-locked dependency list that matches the training versions. CI runs the tests on Linux, then starts the real container and calls it. Running it in a container found three bugs that every unit test on Windows had missed, including a Windows path stored inside an MLflow model."

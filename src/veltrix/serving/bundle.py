@@ -71,6 +71,17 @@ def make_portable(model_dir: Path) -> None:
     path.write_text(yaml.safe_dump(spec, sort_keys=False), encoding="utf-8")
 
 
+def _make_readable(root: Path) -> None:
+    """Let any user read the bundle (folders 755, files 644).
+
+    Temporary folders are created with mode 700 and copytree keeps that mode,
+    so on Linux the container's user could not open the models. No effect on
+    Windows, and nothing in a bundle is secret.
+    """
+    for p in (root, *root.rglob("*")):
+        p.chmod(0o755 if p.is_dir() else 0o644)
+
+
 def _export_one(client: MlflowClient, key: str, entry: ModelEntry, root: Path) -> dict:
     mv, reason = resolve(client, entry)
     if reason:
@@ -115,6 +126,7 @@ def export_bundle(config: ServingConfig, out: Path) -> dict:
             "models": models,
         }
         (root / BUNDLE_MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        _make_readable(root)
         if out.exists():
             shutil.rmtree(out)
         shutil.move(root, out)

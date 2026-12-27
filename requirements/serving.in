@@ -5,6 +5,7 @@ fastapi
 mlflow-skinny
 numpy
 pandas
+prometheus-client
 pydantic
 pyyaml
 scikit-learn

@@ -1,0 +1,17 @@
+# Forecast monitoring job (docs/13):  python -m veltrix.monitoring.report
+
+actuals: data/validated/sim_v1
+training_end: "2025-06-24"        # reference rows end here (val_start minus the embargo)
+
+drift:
+  # The origin-hour flow. The seasonal lags are the same series shifted by a day
+  # or a week. The rolling means are left out: they barely vary inside a season,
+  # so dividing by their tiny std reports "drift" on normal weeks (docs/13).
+  feature: y_lag0
+  season_days: 30                 # compare with the same season of the training years (+/- days)
+  threshold: 0.35                 # normalised Wasserstein distance; above the highest value (0.31)
+                                  # seen in 14-day windows of the VALIDATION period
+  min_rows_per_zone: 168          # below this (one full week of hours) no verdict is given
+
+performance:                      # limits come from configs/quality_gates.yaml
+  min_rows: 168

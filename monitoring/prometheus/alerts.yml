@@ -1,0 +1,54 @@
+# Alert rules (docs/13). Tested by alerts_test.yml:
+#   docker compose run --rm --no-deps --entrypoint promtool prometheus test rules /etc/prometheus/alerts_test.yml
+# They show in Prometheus and Grafana. No Alertmanager yet, so nobody is paged.
+groups:
+  - name: veltrix-api
+    rules:
+      - alert: ApiDown
+        expr: up{job="veltrix-api"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: Prometheus cannot reach the VELTRIX API.
+
+      # Only required models. The pump model is optional and has no production
+      # version, so its 503 is expected and must not page anyone.
+      - alert: RequiredModelNotReady
+        expr: veltrix_model_ready{required="true"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Model {{ $labels.model }} is not loaded. GET /v1/models gives the reason."
+
+      # 500 = a crash in our code. 503 is covered by the rule above; 422 is the
+      # caller's bad input.
+      - alert: RequestsCrashing
+        expr: |
+          sum(rate(veltrix_http_requests_total{status="500"}[5m]))
+            / sum(rate(veltrix_http_requests_total[5m])) > 0.02
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of requests fail with 500."
+
+      # Ten times the measured p95 (52 ms).
+      - alert: ForecastSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(veltrix_http_request_duration_seconds_bucket{route="/v1/forecast/demand"}[5m]))) > 0.5
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Forecast p95 latency is {{ $value | humanizeDuration }}."
+
+      # Many alarms at once are more often a sensor or model problem than many
+      # leaks. At least 20 checks, so one alarm in a quiet hour cannot fire it.
+      - alert: LeakAlarmRateHigh
+        expr: |
+          sum(increase(veltrix_leak_checks_total{alarm="true"}[6h]))
+            / sum(increase(veltrix_leak_checks_total[6h])) > 0.3
+          and sum(increase(veltrix_leak_checks_total[6h])) >= 20
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of leak checks raise an alarm."

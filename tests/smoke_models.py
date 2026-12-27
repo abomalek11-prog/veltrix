@@ -6,6 +6,7 @@ means nothing.
 
     python tests/smoke_models.py export <out folder>    # write a demo model bundle
     python tests/smoke_models.py check <base url>       # call a running service
+    python tests/smoke_models.py check-monitoring <prometheus url> <grafana url>
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -116,5 +118,34 @@ def check(base: str, timeout_s: int = 60) -> None:
         assert bad == 422, f"{path} accepted an invalid origin"
 
 
+def check_monitoring(prometheus: str, grafana: str, timeout_s: int = 90) -> None:
+    """The API is scraped, and every query of the provisioned dashboard returns data."""
+
+    def query(expr: str) -> list:
+        url = f"{prometheus}/api/v1/query?query={urllib.parse.quote(expr)}"
+        return _call(url)[1]["data"]["result"]
+
+    def wait_for(what: str, test) -> None:
+        deadline = time.monotonic() + timeout_s
+        while True:
+            try:
+                if test():
+                    return
+            except (OSError, ValueError, KeyError):
+                pass  # still starting
+            assert time.monotonic() < deadline, f"timed out: {what}"
+            time.sleep(1)
+
+    wait_for("API scraped", lambda: query('up{job="veltrix-api"} == 1'))
+    path = f"{grafana}/api/dashboards/uid/veltrix-api"
+    wait_for("dashboard provisioned", lambda: _call(path)[0] == 200)
+    for panel in _call(path)[1]["dashboard"]["panels"]:
+        for target in panel["targets"]:
+            # increase() and rate() need two scrapes after the first request
+            wait_for(f"data for {panel['title']!r}", lambda e=target["expr"]: query(e))
+        print("ok:", panel["title"])
+
+
 if __name__ == "__main__":
-    {"export": export, "check": check}[sys.argv[1]](sys.argv[2])
+    commands = {"export": export, "check": check, "check-monitoring": check_monitoring}
+    commands[sys.argv[1]](*sys.argv[2:])

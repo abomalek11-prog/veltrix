@@ -1,0 +1,72 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - name: healthy service with the optional pump model missing raises nothing
+    interval: 1m
+    input_series:
+      - {series: 'up{job="veltrix-api"}', values: "1x30"}
+      - {series: 'veltrix_model_ready{model="demand-h1",required="true"}', values: "1x30"}
+      - {series: 'veltrix_model_ready{model="pump-failure",required="false"}', values: "0x30"}
+      - {series: 'veltrix_http_requests_total{route="/x",status="200"}', values: "0+60x30"}
+      - {series: 'veltrix_http_requests_total{route="/x",status="503"}', values: "0+60x30"}
+    alert_rule_test:
+      - {eval_time: 20m, alertname: ApiDown}
+      - {eval_time: 20m, alertname: RequiredModelNotReady}
+      - {eval_time: 20m, alertname: RequestsCrashing}
+
+  - name: outage and unloaded model
+    interval: 1m
+    input_series:
+      - {series: 'up{job="veltrix-api"}', values: "0x10"}
+      - {series: 'veltrix_model_ready{model="demand-h1",required="true"}', values: "0x10"}
+    alert_rule_test:
+      - {eval_time: 1m, alertname: ApiDown}
+      - eval_time: 5m
+        alertname: ApiDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: veltrix-api}
+            exp_annotations: {summary: Prometheus cannot reach the VELTRIX API.}
+      - eval_time: 5m
+        alertname: RequiredModelNotReady
+        exp_alerts:
+          - exp_labels: {severity: critical, model: demand-h1, required: "true"}
+            exp_annotations:
+              summary: Model demand-h1 is not loaded. GET /v1/models gives the reason.
+
+  - name: one request in ten crashes
+    interval: 1m
+    input_series:
+      - {series: 'veltrix_http_requests_total{route="/x",status="200"}', values: "0+90x30"}
+      - {series: 'veltrix_http_requests_total{route="/x",status="500"}', values: "0+10x30"}
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: RequestsCrashing
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: 10% of requests fail with 500.}
+
+  - name: slow forecasts
+    interval: 1m
+    input_series:
+      - {series: 'veltrix_http_request_duration_seconds_bucket{route="/v1/forecast/demand",le="0.5"}', values: "0x30"}
+      - {series: 'veltrix_http_request_duration_seconds_bucket{route="/v1/forecast/demand",le="1.0"}', values: "0+60x30"}
+      - {series: 'veltrix_http_request_duration_seconds_bucket{route="/v1/forecast/demand",le="+Inf"}', values: "0+60x30"}
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ForecastSlow
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: Forecast p95 latency is 975ms.}
+
+  - name: too many leak alarms, but not on a handful of checks
+    interval: 1m
+    input_series:
+      - {series: 'veltrix_leak_checks_total{zone="Z1",alarm="true"}', values: "0+1x60"}
+      - {series: 'veltrix_leak_checks_total{zone="Z1",alarm="false"}', values: "0+1x60"}
+    alert_rule_test:
+      - {eval_time: 8m, alertname: LeakAlarmRateHigh}
+      - eval_time: 50m
+        alertname: LeakAlarmRateHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: 50% of leak checks raise an alarm.}

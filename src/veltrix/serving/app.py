@@ -6,6 +6,7 @@ Run (PowerShell, from the project root):
 Endpoints:
     GET  /health                   liveness: the process answers
     GET  /ready                    readiness: every REQUIRED model is loaded
+    GET  /metrics                  Prometheus metrics (docs/13)
     GET  /v1/models                which version of each model is served, and why not
     POST /v1/forecast/demand       zone inflow forecast, 1 h and/or 24 h ahead
     POST /v1/maintenance/pump-risk probability that a pump fails within 7 days
@@ -26,12 +27,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from prometheus_client import CONTENT_TYPE_LATEST
 
 from veltrix import __version__
 from veltrix.serving.features import FeatureError, forecast_features, leak_features, zones_of
+from veltrix.serving.metrics import UNMATCHED, ServiceMetrics
 from veltrix.serving.model_store import LoadedModel, ModelStore, load_serving_config
+from veltrix.serving.prediction_log import PredictionLog
 from veltrix.serving.schemas import (
     ForecastPoint,
     ForecastRequest,
@@ -53,6 +57,7 @@ LEAK_KEY = "leak-detector"
 
 def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONFIG) -> FastAPI:
     """App factory. Tests pass a store; the real service loads one from the registry."""
+    metrics = ServiceMetrics()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -60,7 +65,17 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
             app.state.store = ModelStore.from_environment(load_serving_config(config_path))
         else:
             app.state.store = store
+        zones = {
+            z
+            for key in FORECAST_KEYS.values()
+            if (m := app.state.store.get(key)) and m.ready
+            for z in zones_of(m.feature_names)
+        }
+        metrics.set_models(app.state.store, zones)
+        app.state.prediction_log = PredictionLog.from_environment()
         yield
+        if app.state.prediction_log:
+            app.state.prediction_log.close()
 
     app = FastAPI(
         title="VELTRIX API",
@@ -72,12 +87,24 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
-        # Request id: lets one request be followed through logs (and, in
-        # Phase 6, metrics). The caller's id is kept if it sent one.
+        # Request id: lets one request be followed through the service and
+        # prediction logs. The caller's id is kept if it sent one.
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+        request.state.request_id = request_id
+        status = 500  # what the client gets if the endpoint raises
         t0 = time.perf_counter()
-        response = await call_next(request)
-        ms = (time.perf_counter() - t0) * 1000
+        try:
+            response = await call_next(request)
+            status = response.status_code
+        finally:
+            seconds = time.perf_counter() - t0
+            # The route TEMPLATE. The raw path is chosen by the caller, so as a
+            # label it would let anyone create unlimited time series.
+            route = getattr(request.scope.get("route"), "path", UNMATCHED)
+            if route != "/metrics":  # do not measure the measuring
+                metrics.requests.labels(route, str(status)).inc()
+                metrics.latency.labels(route).observe(seconds)
+        ms = seconds * 1000
         response.headers["x-request-id"] = request_id
         response.headers["x-process-time-ms"] = f"{ms:.1f}"
         logger.info(
@@ -113,6 +140,10 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
         }
         return JSONResponse(body, status_code=200 if s.ready else 503)
 
+    @app.get("/metrics", tags=["ops"], include_in_schema=False)
+    def prometheus() -> Response:
+        return Response(metrics.render(), media_type=CONTENT_TYPE_LATEST)
+
     @app.get("/v1/models", tags=["ops"])
     def models(request: Request) -> list[dict]:
         return [m.describe() for m in _store(request).models.values()]
@@ -129,15 +160,28 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
                 x = forecast_features(req.zone, req.origin, req.history, h, m.feature_names)
             except FeatureError as exc:
                 raise HTTPException(422, detail=str(exc)) from exc
-            value = float(m.model.predict(x)[0])
+            value = round(float(m.model.predict(x)[0]), 3)
+            metrics.forecast.labels(req.zone, str(h)).set(value)
+            if request.app.state.prediction_log:
+                request.app.state.prediction_log.write(
+                    request_id=request.state.request_id,
+                    model=m.entry.registered_name,
+                    version=m.version,
+                    zone=req.zone,
+                    origin=req.origin,
+                    horizon_h=h,
+                    prediction=value,
+                    features=x,
+                )
             points.append(
                 ForecastPoint(
                     horizon_h=h,
                     target_time=pd.Timestamp(req.origin) + pd.Timedelta(hours=h),
-                    flow_m3h=round(value, 3),
+                    flow_m3h=value,
                     model=ModelRef(name=m.entry.registered_name, version=m.version),
                 )
             )
+        metrics.observe_missing("/v1/forecast/demand", req.history)
         return ForecastResponse(zone=req.zone, origin=req.origin, forecasts=points)
 
     @app.post("/v1/maintenance/pump-risk", response_model=PumpRiskResponse, tags=["maintenance"])
@@ -148,6 +192,7 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
         x = x.astype(float)  # None -> NaN, as in training
         proba = float(m.model.predict_proba(x)[0, 1])
         threshold = float(m.tags["alert_threshold"])
+        metrics.pump_checks.labels(str(proba >= threshold).lower()).inc()
         return PumpRiskResponse(
             pump_id=req.pump_id,
             origin=req.origin,
@@ -166,13 +211,18 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
         except FeatureError as exc:
             raise HTTPException(422, detail=str(exc)) from exc
         out = m.model.predict(x[m.feature_names])
+        score, alarm = round(float(out["score"].iloc[0]), 5), bool(out["alarm"].iloc[0])
+        zone = metrics.zone(req.zone)
+        metrics.leak_checks.labels(zone, str(alarm).lower()).inc()
+        metrics.leak_score.labels(zone).set(score)
+        metrics.observe_missing("/v1/leak/check", req.flow)
         features = {k: (None if pd.isna(v) else round(float(v), 5)) for k, v in x.iloc[0].items()}
         return LeakCheckResponse(
             zone=req.zone,
             origin=req.origin,
-            score=round(float(out["score"].iloc[0]), 5),
+            score=score,
             alarm_threshold=float(m.tags["alarm_threshold"]),
-            alarm=bool(out["alarm"].iloc[0]),
+            alarm=alarm,
             detector=m.tags["detector"],
             features=features,
             model=ModelRef(name=m.entry.registered_name, version=m.version),

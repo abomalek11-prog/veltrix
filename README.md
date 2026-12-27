@@ -20,10 +20,10 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | 3 | DVC + MLflow | Done: MLflow tracking, registry, quality gates, DVC pipeline |
 | 4 | API & testing | Done: FastAPI serving for forecasting, pump risk and leak detection |
 | 5 | Docker & CI/CD | Done: container, model bundle, CI on Linux. The image is not published yet |
-| 6 | Monitoring | Planned |
+| 6 | Monitoring | Done: Prometheus, Grafana, tested alert rules, drift and accuracy job |
 | 7 | Airflow orchestration | Planned |
 | 8 | Kubernetes & Terraform | Planned |
-| 9 | Product dashboard | Planned |
+| 9 | Product dashboard | Replay demo done ([demo/index.html](demo/index.html)). Not connected to live data |
 | 10 | Final engineering review | Planned |
 
 ## Quick start (Windows PowerShell)
@@ -47,7 +47,12 @@ python -m veltrix.serving
 # The same API in a Linux container (docs/12)
 python -m veltrix.serving.bundle
 docker compose up --build
+
+# With Prometheus and Grafana (docs/13)
+docker compose --profile monitoring up --build
 ```
+
+The demo page needs no installation: open `demo/index.html` in a browser. It replays stored model results on simulated data; `python demo/build_data.py` rebuilds them.
 
 ## Documentation
 
@@ -63,4 +68,5 @@ docker compose up --build
 - [Data versioning & pipelines (DVC)](docs/10_data_versioning_dvc.md)
 - [Prediction API (FastAPI)](docs/11_serving_api.md)
 - [Container and CI](docs/12_docker_ci.md)
+- [Monitoring](docs/13_monitoring.md)
 - [Architecture decisions](docs/decisions/)

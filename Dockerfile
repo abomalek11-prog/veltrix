@@ -24,7 +24,9 @@ ENV PATH=/venv/bin:$PATH \
     MLFLOW_DISABLE_TELEMETRY=true \
     MLFLOW_DISABLE_AGENT_HINT=1 \
     VELTRIX_MODEL_BUNDLE=/models
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin veltrix
+# /logs: the prediction log (docs/13). A new named volume copies this ownership.
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin veltrix \
+    && install -d -o 10001 -g 10001 /logs
 WORKDIR /app
 COPY --from=build /venv /venv
 COPY configs/serving.yaml configs/serving.yaml

@@ -1,4 +1,7 @@
 # Local run:  docker compose up --build   ->  http://127.0.0.1:8000/docs
+# With Prometheus and Grafana (docs/13):
+#             docker compose --profile monitoring up --build   ->  http://127.0.0.1:3000
+# Port already in use? Set VELTRIX_PORT, PROMETHEUS_PORT or GRAFANA_PORT.
 name: veltrix
 services:
   api:
@@ -6,7 +9,10 @@ services:
     image: veltrix-api:local
     ports:
       - "127.0.0.1:${VELTRIX_PORT:-8000}:8000"   # localhost only: the API has no authentication yet
+    environment:
+      VELTRIX_PREDICTION_LOG: /logs/predictions.jsonl
     volumes:
+      - predictions:/logs
       - type: bind
         source: ${VELTRIX_BUNDLE_DIR:-./dist/model-bundle}
         target: /models
@@ -18,3 +24,49 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 1536m   # measured: about 800 MB with the two 147 MB forests loaded
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=500MB
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: [monitoring]
+    depends_on: [prometheus]
+    environment:
+      # View only, without login, on localhost. No admin account is created, so
+      # there is no default password to forget about.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/veltrix-api.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+
+volumes:
+  predictions:
+  prometheus:

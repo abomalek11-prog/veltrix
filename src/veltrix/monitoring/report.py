@@ -69,7 +69,7 @@ def read_log(path: Path) -> pd.DataFrame:
         if line.strip()
     ]
     if not rows:
-        raise SystemExit(f"no predictions in {path}")
+        return pd.DataFrame()
     df = pd.json_normalize(rows)
     df.columns = [c.removeprefix("features.") for c in df.columns]
     df["origin"] = pd.to_datetime(df["origin"])
@@ -80,6 +80,15 @@ def read_log(path: Path) -> pd.DataFrame:
         .drop_duplicates(["zone", "origin", "horizon_h"], keep="last")
         .reset_index(drop=True)
     )
+
+
+def in_window(log: pd.DataFrame, end: pd.Timestamp, days: int) -> pd.DataFrame:
+    """Forecasts made in [end - days, end). A fixed window makes a rerun or a
+    backfill of an old date give the same answer as on that date."""
+    if log.empty:
+        return log
+    o = log["origin"]
+    return log[(o >= end - pd.Timedelta(days=days)) & (o < end)].reset_index(drop=True)
 
 
 def season_reference(
@@ -197,6 +206,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--config", default="configs/monitoring.yaml")
     ap.add_argument("--gates", default="configs/quality_gates.yaml")
     ap.add_argument("--out", default="dist/monitoring")
+    ap.add_argument("--end", type=pd.Timestamp, help="Judge only forecasts made before this time.")
+    ap.add_argument("--days", type=int, default=14, help="Window length, used with --end.")
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
     data = Path(cfg.actuals)
@@ -205,9 +216,16 @@ def main(argv: list[str] | None = None) -> int:
         pd.read_parquet(data / "sensors.parquet"),
     )
     gates = yaml.safe_load(Path(a.gates).read_text(encoding="utf-8"))
+    log = read_log(Path(a.log))
+    if a.end is not None:
+        log = in_window(log, a.end, a.days)
+    if log.empty:
+        # Not a verdict about the model, so not exit code 1.
+        print(f"no forecasts to judge in {a.log}")
+        return 2
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    summary = build_report(read_log(Path(a.log)), hourly, cfg, gates, out)
+    summary = build_report(log, hourly, cfg, gates, out)
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
     return {"ok": 0, "attention": 1, "insufficient_data": 2}[summary["status"]]

@@ -10,8 +10,15 @@ import pandas as pd
 import pytest
 import yaml
 
+from veltrix.monitoring import report
 from veltrix.monitoring.replay import requests_for
-from veltrix.monitoring.report import build_report, load_config, read_log, season_reference
+from veltrix.monitoring.report import (
+    build_report,
+    in_window,
+    load_config,
+    read_log,
+    season_reference,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 CFG = load_config(ROOT / "configs" / "monitoring.yaml")
@@ -90,8 +97,19 @@ def test_read_log_merges_rotated_files_and_repeated_requests(tmp_path):
     (tmp_path / "p.jsonl").write_text(line("2", 20.0) + line("2", 5.0, "2025-10-06T01:00:00"))
     df = read_log(tmp_path / "p.jsonl")
     assert df["prediction"].tolist() == [20.0, 5.0] and "y_lag0" in df
-    with pytest.raises(SystemExit, match="no predictions"):
-        read_log(tmp_path / "none.jsonl")
+    assert read_log(tmp_path / "none.jsonl").empty
+
+
+def test_window_includes_its_start_and_excludes_its_end(hourly):
+    w = in_window(_log(hourly, days=4), START + pd.Timedelta(days=3), 2)
+    assert w["origin"].min() == START + pd.Timedelta(days=1)
+    assert w["origin"].max() == START + pd.Timedelta(days=2, hours=23)
+
+
+def test_missing_log_is_no_verdict_instead_of_a_model_problem(hourly, tmp_path, monkeypatch):
+    monkeypatch.setattr(report, "hourly_zone_flow", lambda *_: hourly)
+    monkeypatch.setattr(report.pd, "read_parquet", lambda *_: None)
+    assert report.main(["--log", str(tmp_path / "none.jsonl"), "--out", str(tmp_path)]) == 2
 
 
 def test_replay_sends_history_up_to_the_origin_only(hourly):

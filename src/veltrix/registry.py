@@ -38,6 +38,7 @@ from veltrix.tracking import tracking_uri
 
 PRODUCTION = "production"
 PREVIOUS = "previous-production"
+NOTHING_NEW = 3  # exit code of `gate --new-only`; 1 = rejected, 2 = bad arguments
 OPS = {">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt}
 
 
@@ -125,6 +126,20 @@ def _run_data(client: MlflowClient, version) -> tuple[dict, dict]:
     return dict(run.data.metrics), dict(run.data.tags)
 
 
+def has_new_version(model: str) -> bool:
+    """True if the newest version was never judged by the gate.
+
+    For the scheduler. A judged version stays judged: a rejected one would fail
+    again every week, and one that was rolled back must not return by itself.
+    """
+    client = _client()
+    versions = client.search_model_versions(f"name='{model}'")
+    if not versions:
+        return False
+    newest = max(int(v.version) for v in versions)
+    return "gate_passed" not in client.get_model_version(model, str(newest)).tags
+
+
 def gate(model: str, version: str | None, promote: bool, rules_path: Path) -> GateResult:
     client = _client()
     all_rules = yaml.safe_load(rules_path.read_text(encoding="utf-8"))
@@ -202,6 +217,11 @@ def main(argv: list[str] | None = None) -> int:
                 help="Set the production alias if the gate passes.",
             )
             p.add_argument("--rules", default="configs/quality_gates.yaml")
+            p.add_argument(
+                "--new-only",
+                action="store_true",
+                help=f"Exit with {NOTHING_NEW} if the newest version was already judged.",
+            )
     a = ap.parse_args(argv)
 
     if a.cmd == "status":
@@ -216,6 +236,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{a.model}: production is now v{new} (was v{old})")
         return 0
 
+    if a.new_only and not has_new_version(a.model):
+        print(f"{a.model}: no new version to judge")
+        return NOTHING_NEW
     result = gate(a.model, a.version, a.promote, Path(a.rules))
     for c in result.checks:
         print(f"  [{'PASS' if c['passed'] else 'FAIL'}] {c['check']}   value={c.get('value')}")

@@ -106,3 +106,21 @@ def test_promote_gate_failure_and_rollback(store):
     assert (new, old) == (v1, v3)
     loaded = mlflow.sklearn.load_model("models:/m@production")
     assert loaded.predict(pd.DataFrame({"f": [1.0]}))[0] == pytest.approx(2.0)
+
+
+def test_new_only_judges_each_version_once(store):
+    args = ["gate", "--model", "m", "--promote", "--new-only", "--rules", str(store)]
+    _train_version(skill=0.3, mae=5.0)
+    assert registry.main(args) == 0
+    assert registry.main(args) == registry.NOTHING_NEW
+
+    v2 = _train_version(skill=0.3, mae=5.0)
+    assert registry.main(args) == 0
+    registry.rollback("m")
+    assert registry.main(args) == registry.NOTHING_NEW  # v2 does not come back by itself
+    rows = {r["version"]: r for r in registry.status("m")}
+    assert "previous-production" in rows[v2]["aliases"]
+
+    _train_version(skill=0.0, mae=5.0)
+    assert registry.main(args) == 1
+    assert registry.main(args) == registry.NOTHING_NEW  # rejected once, not every week

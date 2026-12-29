@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> None:
 
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+    out.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8", newline="\n")
 
     # --- MLflow: metrics of every candidate, plus the selected detector as a
     # servable model (pyfunc "model from code", see serving_model.py).

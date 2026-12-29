@@ -211,7 +211,7 @@ def main(argv: list[str] | None = None) -> None:
         selected[h] = (model, example)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    out.write_text(json.dumps(report, indent=2), encoding="utf-8", newline="\n")
 
     # One MLflow run per horizon: each horizon is a separate deployable model.
     tags = dataset_tags(src)

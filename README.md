@@ -21,7 +21,7 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | 4 | API & testing | Done: FastAPI serving for forecasting, pump risk and leak detection |
 | 5 | Docker & CI/CD | Done: container, model bundle, CI on Linux. The image is not published yet |
 | 6 | Monitoring | Done: Prometheus, Grafana, tested alert rules, drift and accuracy job |
-| 7 | Airflow orchestration | Planned |
+| 7 | Airflow orchestration | Done: weekly retraining with quality gates, daily drift and accuracy job |
 | 8 | Kubernetes & Terraform | Planned |
 | 9 | Product dashboard | Replay demo done ([demo/index.html](demo/index.html)). Not connected to live data |
 | 10 | Final engineering review | Planned |
@@ -52,6 +52,13 @@ docker compose up --build
 docker compose --profile monitoring up --build
 ```
 
+Airflow does not run on Windows. The scheduled retraining and monitoring run in WSL or Linux ([docs/14](docs/14_orchestration_airflow.md)):
+
+```bash
+bash orchestration/airflow/setup.sh
+bash orchestration/airflow/run.sh dags test veltrix_retrain
+```
+
 The demo page needs no installation: open `demo/index.html` in a browser. It replays stored model results on simulated data; `python demo/build_data.py` rebuilds them.
 
 ## Documentation
@@ -69,4 +76,5 @@ The demo page needs no installation: open `demo/index.html` in a browser. It rep
 - [Prediction API (FastAPI)](docs/11_serving_api.md)
 - [Container and CI](docs/12_docker_ci.md)
 - [Monitoring](docs/13_monitoring.md)
+- [Orchestration (Airflow)](docs/14_orchestration_airflow.md)
 - [Architecture decisions](docs/decisions/)

@@ -96,7 +96,7 @@ The second week was sent by two clients at once while the laptop had very little
 ## 8. Not yet
 
 - **Nobody is notified.** Alerts show in Prometheus and Grafana; there is no Alertmanager.
-- **The drift job is started by hand.** Airflow schedules it in Phase 7.
+- **The drift job is started by hand** here. Since Phase 7 an Airflow DAG runs it daily (docs/14).
 - **Only demand forecasts are judged.** Leak alarms need confirmed repairs to be scored, and the pump model is not in production.
 - `/metrics` has no authentication, like the rest of the API. Everything is published on localhost only.
 

@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: veltrix-api
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3   # old ReplicaSets kept for `kubectl rollout undo`
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1           # start one new pod first ...
+      maxUnavailable: 0     # ... and never go below the wanted number
+  template:
+    spec:
+      automountServiceAccountToken: false   # the API never calls Kubernetes
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001    # same user as in the Dockerfile
+        runAsGroup: 10001
+        fsGroup: 10001      # makes the emptyDir volumes writable for that user
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The models are a second image, versioned by the bundle id. A new
+        # model is a new image tag, so it rolls out, and rolls back, like code.
+        - name: models
+          image: veltrix-models
+          command: ["cp", "-r", "/bundle/.", "/models/"]
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - {name: models, mountPath: /models}
+      containers:
+        - name: api
+          image: veltrix-api
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: VELTRIX_MODEL_BUNDLE, value: /models}
+            - {name: VELTRIX_PREDICTION_LOG, value: /logs/predictions.jsonl}
+          securityContext: *locked
+          resources:
+            # Measured: about 800 MB with the two 147 MB forests loaded (docs/12).
+            # The request is what the scheduler reserves; the limit is where the
+            # kernel kills the container. No CPU limit: it would throttle
+            # requests while the node has idle cores.
+            requests: {cpu: 250m, memory: 900Mi}
+            limits: {memory: 1536Mi}
+          # Three probes, three questions.
+          startupProbe:     # Has it finished loading? Until then the others wait.
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 3
+            failureThreshold: 60    # up to 3 minutes
+          readinessProbe:   # May it receive traffic now? No -> out of the Service.
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:    # Is the process stuck? Yes -> restart the container.
+            httpGet: {path: /health, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:        # keep answering while the Service forgets this pod
+              exec:
+                command: ["sleep", "5"]
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: logs, mountPath: /logs}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: models
+          emptyDir: {sizeLimit: 1Gi}
+        - name: logs      # per pod, and gone with the pod: see docs/15 "Not yet"
+          emptyDir: {sizeLimit: 256Mi}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}

@@ -32,3 +32,9 @@ htmlcov/
 Thumbs.db
 .DS_Store
 /logs/
+
+# Terraform: providers and state are local and never committed
+.terraform/
+*.tfstate
+*.tfstate.*
+*-config

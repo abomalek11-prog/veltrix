@@ -1,0 +1,21 @@
+# One-node cluster on a laptop (kind). Images are loaded into the node, not
+# pulled from a registry:
+#   kubectl apply -k deploy/k8s/overlays/local
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - {name: veltrix-api, newTag: local}
+  - {name: veltrix-models, newTag: local}
+patches:
+  # Reachable from the host on 127.0.0.1:8080 (port mapping in deploy/terraform).
+  - target: {kind: Service, name: veltrix-api}
+    patch: |
+      - {op: replace, path: /spec/type, value: NodePort}
+      - {op: add, path: /spec/ports/0/nodePort, value: 30080}
+  # A third pod during a rollout does not fit into the laptop's memory: replace
+  # one pod at a time instead. Capacity is halved during a rollout.
+  - target: {kind: Deployment, name: veltrix-api}
+    patch: |
+      - {op: replace, path: /spec/strategy/rollingUpdate, value: {maxSurge: 0, maxUnavailable: 1}}

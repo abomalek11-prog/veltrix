@@ -49,6 +49,7 @@ Runs on every push to `main` and every pull request.
 | Job | Steps |
 |-----|-------|
 | `test` | `ruff check`, `ruff format --check`, all tests on Linux |
+| `kubernetes` | Since Phase 8: Terraform creates a kind cluster, both images are deployed, and security and rollout are checked (docs/15) |
 | `container` | Trains tiny demo models, exports them as a bundle, builds the image, waits until it is healthy, then calls the endpoints with valid and invalid input |
 
 The demo models ([`smoke_models.py`](../tests/smoke_models.py)) learn a sine wave in seconds. They prove that packaging and serving work and say nothing about accuracy. The real models are not in Git, so CI does not test them; section 5 does.

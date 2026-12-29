@@ -1,0 +1,11 @@
+# Planned work on a node (drain, upgrade) may take pods away, but must leave
+# at least one serving. It does not protect against a crash.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: veltrix-api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: veltrix-api

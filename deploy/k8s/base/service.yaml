@@ -1,0 +1,10 @@
+# One stable name and address in front of the pods. Only pods that pass their
+# readiness probe receive traffic.
+apiVersion: v1
+kind: Service
+metadata:
+  name: veltrix-api
+spec:
+  type: ClusterIP
+  ports:
+    - {name: http, port: 80, targetPort: http}

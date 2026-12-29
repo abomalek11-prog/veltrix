@@ -79,6 +79,7 @@ Checked on 2026-12-29 on the development laptop (WSL 2, Airflow 3.4.1, `airflow 
 | `veltrix_monitoring` for 2025-10-20 | `ok`: 2,674 forecasts from the log of docs/13 (made by the v1 models), drift distance 0.03 to 0.18 (limit 0.35), WAPE 3.18 % at 1 h. Same numbers as the run by hand in docs/13. |
 | `veltrix_monitoring` for 2024-03-01 | No forecasts in that window: the task is skipped, not red. |
 | DAG structure tests | 7 passed. |
+| `orchestration.yml` on GitHub (Linux, empty registry), commit 664fc3f | All steps passed: both DAGs, the second run without a new version, and the monitoring verdict `ok`. |
 
 ## 7. A bug this phase found
 
@@ -87,7 +88,6 @@ DVC called all four reports "changed" on a fresh Linux clone and wanted to retra
 ## 8. Not yet
 
 - **The scheduler has not run for days.** The DAGs were run with `airflow dags test`, which executes a whole run in one process. The laptop is not a server that is on every Monday at 03:00.
-- **`orchestration.yml` has not run on GitHub yet** at the time of writing.
 - **The data does not change.** The simulator is deterministic, so a scheduled run finds nothing to do unless code or configuration changed. With a real network, `rebuild_data` would be an ingestion step.
 - **Nobody is notified** when a run is red. It is visible in the Airflow UI only.
 - **One machine, local executor.** No workers, no remote logs, no secrets backend. None is needed for one training at a time.

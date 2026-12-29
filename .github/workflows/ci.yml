@@ -61,3 +61,55 @@ jobs:
       - run: python tests/smoke_models.py check-monitoring http://127.0.0.1:9090 http://127.0.0.1:3000
       - if: always()
         run: docker compose --profile monitoring logs --no-color
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      K: kubectl --context kind-veltrix --namespace veltrix
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements/ci.txt
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - run: pip install --require-hashes -r requirements/ci.txt
+      - run: pip install --no-deps -e .
+      - run: terraform -chdir=deploy/terraform fmt -check
+      # A cluster (kind) and the namespace with its quota and security level.
+      - run: terraform -chdir=deploy/terraform init -input=false -lockfile=readonly
+      - run: terraform -chdir=deploy/terraform validate
+      - run: terraform -chdir=deploy/terraform apply -auto-approve -input=false
+      # Demo models, as in the container job. Both images go into the node.
+      - run: python tests/smoke_models.py export dist/model-bundle
+      - run: docker build -t veltrix-api:local .
+      - run: docker build -f deploy/models.Dockerfile -t veltrix-models:local dist/model-bundle
+      - run: kind load docker-image veltrix-api:local veltrix-models:local --name veltrix
+      - run: $K apply -k deploy/k8s/overlays/local
+      - run: $K rollout status deployment/veltrix-api --timeout=180s
+      - run: python tests/smoke_models.py check http://127.0.0.1:8080
+      - name: The platform refuses a pod that does not drop its privileges
+        run: |
+          $K run rootpod --image=busybox:1.37.0 --restart=Never -- sleep 5 2> refused.txt || true
+          grep 'violates PodSecurity' refused.txt
+      - name: A pod cannot open a connection of its own
+        run: |
+          $K exec deployment/veltrix-api -c api -- python -c \
+            "import socket; socket.create_connection(('10.96.0.1', 443), timeout=5)" 2> blocked.txt || true
+          grep 'TimeoutError' blocked.txt
+      - name: A rolling restart finishes and the API still answers
+        run: |
+          $K rollout restart deployment/veltrix-api
+          $K rollout status deployment/veltrix-api --timeout=180s
+          python tests/smoke_models.py check http://127.0.0.1:8080
+      - if: always()
+        run: |
+          $K get pods,events -o wide || true
+          $K logs deployment/veltrix-api --all-containers --tail=40 || true

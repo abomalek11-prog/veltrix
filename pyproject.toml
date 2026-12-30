@@ -7,6 +7,7 @@ name = "veltrix"
 version = "0.1.0"
 description = "ML/MLOps platform for water infrastructure monitoring (synthetic data)."
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "numpy>=1.26,<3",

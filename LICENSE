@@ -1,0 +1,29 @@
+Copyright (c) 2026 Amin Naim. All rights reserved.
+
+This repository is published so that its code and documentation can be read
+and evaluated.
+
+You may view the contents of this repository, and you may clone and run it on
+your own machine for the sole purpose of evaluating the author's work.
+
+Without prior written permission from the copyright holder you may not:
+
+  - use this software, or any part of it, in a product or a service, or for
+    any other commercial purpose;
+  - copy, modify, merge, publish, distribute, sublicense or sell it, or any
+    work derived from it;
+  - use it to train or to deploy models for a third party.
+
+Third-party software used by this project stays under its own licences.
+
+For a licence to use this software, contact the author through
+https://github.com/abomalek11-prog
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. ALL RESULTS IN
+THIS REPOSITORY COME FROM SIMULATED DATA AND ARE NOT EVIDENCE OF PERFORMANCE ON
+A REAL NETWORK.

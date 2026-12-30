@@ -88,3 +88,7 @@ The demo page is online: **https://abomalek11-prog.github.io/veltrix/**. It need
 - [Operations dashboard](docs/16_dashboard.md)
 - [Final engineering review: what was wrong and what still is](docs/17_final_review.md)
 - [Architecture decisions](docs/decisions/)
+
+## Licence
+
+All rights reserved. The code is published to be read and evaluated; using it in a product or a service needs written permission ([LICENSE](LICENSE)).

@@ -66,7 +66,7 @@ bash orchestration/airflow/run.sh dags test veltrix_retrain
 
 The operations dashboard needs no installation either: open `dashboard/index.html`, or start the API and open http://127.0.0.1:8000/dashboard/ to see the live models answer ([docs/16](docs/16_dashboard.md)).
 
-The demo page needs no installation: open `demo/index.html` in a browser. It replays stored model results on simulated data; `python demo/build_data.py` rebuilds them.
+The demo page is online: **https://abomalek11-prog.github.io/veltrix/**. It needs no installation either: open `demo/index.html` in a browser. It replays stored model results on simulated data; `python demo/build_data.py` rebuilds them.
 
 ## Documentation
 

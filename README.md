@@ -23,7 +23,7 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | 6 | Monitoring | Done: Prometheus, Grafana, tested alert rules, drift and accuracy job |
 | 7 | Airflow orchestration | Done: weekly retraining with quality gates, daily drift and accuracy job |
 | 8 | Kubernetes & Terraform | Done on a local cluster (kind): two replicas, rolling updates, models as an image, Terraform for cluster and namespace. No cloud |
-| 9 | Product dashboard | Replay demo done ([demo/index.html](demo/index.html)). Not connected to live data |
+| 9 | Product dashboard | Done: operations page ([dashboard/index.html](dashboard/index.html)) that replays stored results and, served by the API, asks the live models |
 | 10 | Final engineering review | Planned |
 
 ## Quick start (Windows PowerShell)
@@ -61,6 +61,8 @@ bash orchestration/airflow/setup.sh
 bash orchestration/airflow/run.sh dags test veltrix_retrain
 ```
 
+The operations dashboard needs no installation either: open `dashboard/index.html`, or start the API and open http://127.0.0.1:8000/dashboard/ to see the live models answer ([docs/16](docs/16_dashboard.md)).
+
 The demo page needs no installation: open `demo/index.html` in a browser. It replays stored model results on simulated data; `python demo/build_data.py` rebuilds them.
 
 ## Documentation
@@ -80,4 +82,5 @@ The demo page needs no installation: open `demo/index.html` in a browser. It rep
 - [Monitoring](docs/13_monitoring.md)
 - [Orchestration (Airflow)](docs/14_orchestration_airflow.md)
 - [Kubernetes and Terraform](docs/15_kubernetes_terraform.md)
+- [Operations dashboard](docs/16_dashboard.md)
 - [Architecture decisions](docs/decisions/)

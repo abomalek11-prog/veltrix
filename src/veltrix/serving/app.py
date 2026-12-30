@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST
 
 from veltrix import __version__
@@ -52,6 +52,7 @@ logger = logging.getLogger("veltrix.serving")
 DEFAULT_CONFIG = Path("configs/serving.yaml")
 FORECAST_KEYS = {1: "demand-h1", 24: "demand-h24"}
 PUMP_KEY = "pump-failure"
+DASHBOARD = Path(__file__).resolve().parents[3] / "dashboard" / "index.html"
 LEAK_KEY = "leak-detector"
 
 
@@ -139,6 +140,13 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
             "models": {k: m.ready for k, m in s.models.items()},
         }
         return JSONResponse(body, status_code=200 if s.ready else 503)
+
+    if DASHBOARD.is_file():
+        # The operations page (docs/16). Served from here, it has the same origin
+        # as the API and can call it. Not in the container image.
+        @app.get("/dashboard/", include_in_schema=False)
+        def dashboard() -> FileResponse:
+            return FileResponse(DASHBOARD, media_type="text/html")
 
     @app.get("/metrics", tags=["ops"], include_in_schema=False)
     def prometheus() -> Response:

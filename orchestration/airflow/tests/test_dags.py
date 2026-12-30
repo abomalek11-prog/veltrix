@@ -50,7 +50,7 @@ def test_a_rejection_is_not_retried():
         ("src/veltrix/registry.py", r"^NOTHING_NEW = (\d+)", veltrix_retrain.NOTHING_NEW),
         (
             "src/veltrix/monitoring/report.py",
-            r'"insufficient_data": (\d+)',
+            r"^NO_VERDICT = (\d+)",
             veltrix_monitoring.NOT_ENOUGH_DATA,
         ),
     ],

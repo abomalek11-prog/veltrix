@@ -54,7 +54,7 @@ One task runs the job of docs/13 on the forecasts made in the 14 days before the
 | Result | Exit code | Shown as |
 |--------|-----------|----------|
 | ok | 0 | green |
-| too few forecasts for a verdict | 2 | skipped |
+| too few forecasts for a verdict | 3 | skipped |
 | drift or degraded accuracy | 1 | red |
 
 - **The window ends at the run's date, not at "now"** (`--end`, `--days`). Running the DAG again for an old date gives that date's verdict. A task that gives another answer each time it is repeated cannot be retried or backfilled safely.

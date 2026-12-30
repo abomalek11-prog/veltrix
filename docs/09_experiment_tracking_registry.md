@@ -71,7 +71,7 @@ Behaviour:
 
 - A **missing metric fails** the check. It never passes silently.
 - The result is written to the version's tags (`gate_passed`, `gate_result`, `gate_evaluated_at`) **whether it passes or fails**, so the registry is an audit trail.
-- **Exit code 1 on failure**, so a CI pipeline (Phase 5) stops automatically.
+- **Exit code 1 on failure**, so a scheduler stops automatically. The caller is the retraining DAG (docs/14); the CI of Phase 5 builds and tests but does not run the gate.
 - **Promotion** moves `production` to the candidate and `previous-production` to the old version.
 - **Rollback** swaps them back. It is a pointer change: no retraining, no deletion.
 
@@ -95,5 +95,5 @@ Behaviour:
 
 - **Gate metrics come from the training run's own test split.** A stronger setup evaluates every candidate and the production model on a frozen, separate gate dataset at gate time.
 - **No re-evaluation of production on new data yet.** When the dataset changes, the gate fails on the fingerprint check instead of scoring production on the new data.
-- **Local SQLite store:** single user, no access control. A shared MLflow server with a proper database belongs to the deployment phases.
+- **Local SQLite store:** single user, no access control. A shared MLflow server with a proper database was not built: the cluster of Phase 8 gets its models from a bundle (docs/12, docs/15).
 - **Floating-point differences:** reruns differ around the 15th decimal place (parallel summation order). Gate tolerances are far larger.

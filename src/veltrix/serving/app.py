@@ -200,12 +200,13 @@ def create_app(store: ModelStore | None = None, config_path: Path = DEFAULT_CONF
         x = x.astype(float)  # None -> NaN, as in training
         proba = float(m.model.predict_proba(x)[0, 1])
         threshold = float(m.tags["alert_threshold"])
-        metrics.pump_checks.labels(str(proba >= threshold).lower()).inc()
+        alert = proba > threshold  # strictly above, as in the evaluation
+        metrics.pump_checks.labels(str(alert).lower()).inc()
         return PumpRiskResponse(
             pump_id=req.pump_id,
             origin=req.origin,
             failure_probability=round(proba, 5),
-            alert=proba >= threshold,
+            alert=alert,
             alert_threshold=threshold,
             horizon_days=int(m.tags["horizon_days"]),
             model=ModelRef(name=m.entry.registered_name, version=m.version),

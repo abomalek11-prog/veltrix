@@ -32,14 +32,14 @@ simulate@{sim_v1, sim_long, sim_pm} -> validate@{...} -> quality_rules      (sim
 - **`params:` on whole config files.** Changing any key in `configs/forecasting.yaml` invalidates only `train_forecasting`. `dvc params diff` shows which keys changed.
 - **Code as dependencies.** A stage depends on the source folders it imports. Editing `src/veltrix/models/anomaly/` re-runs only `train_anomaly`. `.dvcignore` excludes `__pycache__/`, which would otherwise trigger false rebuilds.
 - **Reports are metrics with `cache: false`.** They are small JSON files that should be readable on GitHub, so Git keeps them and DVC only reads them.
-- **Evaluation-only truth.** Training stages that score against `truth/` list `data/raw/<dataset>` as a dependency. The leakage rule (only `veltrix.evaluation` reads `truth/`) is still enforced in code, not by DVC.
+- **Evaluation-only truth.** Training stages that score against `truth/` list `data/raw/<dataset>` as a dependency. The leakage rule is enforced in code, not by DVC: inside the package only `veltrix.evaluation` opens `truth/` (the training scripts get labels from `veltrix.evaluation.truth`), and a test fails if another module names that folder. The page builders in `demo/` and `dashboard/` read it too, to draw what really happened next to the alarms.
 
 ## 3. Commands (Windows PowerShell)
 
 ```powershell
 dvc dag                      # stage graph
 dvc status                   # which stages are out of date, and why
-dvc repro                    # rebuild out-of-date stages (full run from scratch: about 10 minutes)
+dvc repro                    # rebuild out-of-date stages (full run from scratch: about 4 minutes, see section 5)
 dvc repro train_anomaly      # one stage plus whatever it depends on
 dvc metrics show             # current metrics
 dvc metrics diff HEAD~1      # metrics change against the previous commit
@@ -57,12 +57,12 @@ dvc push        # upload cache -> remote
 dvc pull        # on another clone: download the data that matches dvc.lock
 ```
 
-- Moving to a cloud remote (S3, GCS, Azure) later only changes this one setting. Phase 8 (Terraform) is where a bucket would be created.
+- Moving to a cloud remote (S3, GCS, Azure) later only changes this one setting. Phase 8 (Terraform) created no bucket: everything there is local (docs/15).
 - Without a remote, `dvc repro` on a fresh clone regenerates everything from code and configs. This works because the simulator is deterministic (same config and seed give the same data; tests cover it).
 
 ## 5. Reproducibility check
 
-On 2026-12-14 the full pipeline (12 stages) was run from scratch with `dvc repro`, in about 4 minutes on the development laptop. The regenerated reports were then compared with the ones committed in Phase 2 and Phase 3 part 1:
+On 2026-12-14 the full pipeline (10 stages) was run from scratch with `dvc repro`, in about 4 minutes on the development laptop. The regenerated reports were then compared with the ones committed in Phase 2 and Phase 3 part 1:
 
 | Report | Result |
 |--------|--------|

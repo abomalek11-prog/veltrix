@@ -114,6 +114,9 @@ def event_metrics(
         "alert_episodes": len(episodes),
         "false_episodes": n_false,
         "false_episodes_per_pump_year": round(n_false / pump_years, 2),
+        # The episode counts do not see how long an alert lasts: one that never
+        # ends is a single episode and "catches" every failure.
+        "alert_days_share": round(float(np.mean(alert)), 4) if len(frame) else None,
     }
 
 

@@ -115,7 +115,9 @@ class ModelStore:
         root = Path(root)
         try:
             manifest = json.loads((root / BUNDLE_MANIFEST).read_text(encoding="utf-8"))["models"]
-        except (OSError, ValueError, KeyError) as exc:
+            if not isinstance(manifest, dict):
+                raise ValueError("'models' is not a mapping")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             # Start anyway: /ready then reports 503 with the reason, which is
             # easier to diagnose than a container that restarts in a loop.
             reason = f"no readable model bundle at {root}: {exc!r}"
@@ -185,6 +187,11 @@ def _from_bundle(root: Path, item: dict | None, key: str, entry: ModelEntry) -> 
     if item is None or "reason" in item:
         reason = item["reason"] if item else f"model {key!r} is not in the bundle"
         logger.warning("%s: %s", key, reason)
+        return LoadedModel(key, entry, ready=False, reason=reason)
+    lacking = {"version", "tags", "files", "run_id"} - set(item)
+    if lacking:  # written by another version of the exporter
+        reason = f"model {key!r}: bundle entry lacks {sorted(lacking)}"
+        logger.error(reason)
         return LoadedModel(key, entry, ready=False, reason=reason)
     version = item["version"]
     reason = _missing_tags(entry, version, item["tags"])

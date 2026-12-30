@@ -118,3 +118,26 @@ def test_export_refuses_to_overwrite_an_unrelated_folder(tmp_path):
     with pytest.raises(SystemExit, match="refusing"):
         export_bundle(CONFIG, tmp_path)
     assert (tmp_path / "notes.txt").exists()
+
+
+def test_export_that_fails_during_the_swap_keeps_the_previous_bundle(bundle, monkeypatch):
+    before = bundle_digest(bundle)
+
+    def full_disk(src, dst):
+        raise OSError("no space left on device")
+
+    monkeypatch.setattr(shutil, "move", full_disk)
+    with pytest.raises(OSError, match="no space"):
+        export_bundle(CONFIG, bundle)
+    assert bundle_digest(bundle) == before
+    assert ModelStore.from_bundle(CONFIG, bundle).get("demand-h1").ready
+
+
+@pytest.mark.parametrize(
+    "manifest",
+    ["[1, 2]", '{"models": [1]}', '{"models": {"demand-h1": {"version": "1"}}}'],
+)
+def test_manifest_of_another_shape_starts_but_is_not_ready(tmp_path, manifest):
+    (tmp_path / "bundle.json").write_text(manifest, encoding="utf-8")
+    store = ModelStore.from_bundle(CONFIG, tmp_path)
+    assert not store.get("demand-h1").ready and store.get("demand-h1").reason

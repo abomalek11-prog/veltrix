@@ -124,3 +124,29 @@ def test_new_only_judges_each_version_once(store):
     _train_version(skill=0.0, mae=5.0)
     assert registry.main(args) == 1
     assert registry.main(args) == registry.NOTHING_NEW  # rejected once, not every week
+
+
+def test_version_promoted_by_hand_is_not_new(store):
+    v1 = _train_version(skill=0.3, mae=5.0)
+    mlflow.MlflowClient().set_registered_model_alias("m", "production", v1)
+    assert not registry.has_new_version("m")
+    args = ["gate", "--model", "m", "--promote", "--new-only", "--rules", str(store)]
+    assert registry.main(args) == registry.NOTHING_NEW  # not a red task every week
+
+
+def test_interrupted_promotion_is_tried_again(store, monkeypatch):
+    v1 = _train_version(skill=0.3, mae=5.0)
+    real = mlflow.MlflowClient.set_registered_model_alias
+
+    def locked(*args, **kwargs):
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(mlflow.MlflowClient, "set_registered_model_alias", locked)
+    with pytest.raises(RuntimeError):
+        registry.gate("m", v1, promote=True, rules_path=store)
+    # Not production and not marked as judged: the next scheduled run decides again.
+    assert registry.has_new_version("m")
+
+    monkeypatch.setattr(mlflow.MlflowClient, "set_registered_model_alias", real)
+    assert registry.gate("m", None, promote=True, rules_path=store).passed
+    assert "production" in registry.status("m")[0]["aliases"]

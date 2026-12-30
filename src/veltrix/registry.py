@@ -137,6 +137,9 @@ def has_new_version(model: str) -> bool:
     if not versions:
         return False
     newest = max(int(v.version) for v in versions)
+    prod = _alias_version(client, model, PRODUCTION)
+    if prod is not None and int(prod.version) == newest:
+        return False  # already production, by the gate or by hand: nothing to decide
     return "gate_passed" not in client.get_model_version(model, str(newest)).tags
 
 
@@ -157,17 +160,20 @@ def gate(model: str, version: str | None, promote: bool, rules_path: Path) -> Ga
     p_metrics, p_tags = _run_data(client, prod) if prod else (None, None)
     result = evaluate_gate(all_rules[model], c_metrics, c_tags, p_metrics, p_tags)
 
-    # Audit trail on the version, pass or fail.
-    client.set_model_version_tag(model, version, "gate_passed", str(result.passed).lower())
-    client.set_model_version_tag(model, version, "gate_result", result.summary()[:4900])
-    client.set_model_version_tag(
-        model, version, "gate_evaluated_at", datetime.now(UTC).isoformat(timespec="seconds")
-    )
-
+    # Aliases first, the "judged" mark last. If a call fails in between, the
+    # version is still unjudged and `--new-only` tries again next time. The other
+    # order could leave a version marked as passed that never became production.
     if promote and result.passed:
         if prod is not None:
             client.set_registered_model_alias(model, PREVIOUS, prod.version)
         client.set_registered_model_alias(model, PRODUCTION, version)
+
+    # Audit trail on the version, pass or fail.
+    client.set_model_version_tag(model, version, "gate_result", result.summary()[:4900])
+    client.set_model_version_tag(
+        model, version, "gate_evaluated_at", datetime.now(UTC).isoformat(timespec="seconds")
+    )
+    client.set_model_version_tag(model, version, "gate_passed", str(result.passed).lower())
     return result
 
 

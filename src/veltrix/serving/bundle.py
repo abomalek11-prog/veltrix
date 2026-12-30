@@ -127,9 +127,17 @@ def export_bundle(config: ServingConfig, out: Path) -> dict:
         }
         (root / BUNDLE_MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         _make_readable(root)
+        # Move the old bundle aside instead of deleting it first: if a file in
+        # it is open (Windows), the rename fails and nothing has changed yet.
+        old = Path(tmp) / "old"
         if out.exists():
-            shutil.rmtree(out)
-        shutil.move(root, out)
+            out.rename(old)
+        try:
+            shutil.move(root, out)
+        except BaseException:
+            if old.exists() and not out.exists():
+                old.rename(out)
+            raise
     return manifest
 
 

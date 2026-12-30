@@ -1,6 +1,6 @@
 # 04 — Assumptions and Limitations
 
-**Status:** Draft v0.1 (Phase 0). This file is updated whenever an assumption changes.
+**Status:** written in Phase 0, last revised in the Phase 10 review ([docs/17](17_final_review.md)).
 
 ## Assumptions
 
@@ -18,9 +18,9 @@
 ## Limitations
 
 - **Model performance on simulated data is not evidence of real-world performance.** All reported metrics are labelled "simulated".
-- Models may learn regularities of the generator rather than physics. We mitigate this with randomised scenario parameters and held-out parameter ranges at test time.
+- Models may learn regularities of the generator rather than physics. Scenario parameters (leak size, duration, start time) are drawn at random, which helps a little. Held-out parameter ranges at test time were planned and **not built**: every dataset comes from the same `configs/simulator.yaml` and the splits are by time only, so no result here shows that a model works on a network it was not tuned on.
 - There is no spatial pressure propagation, so leak localisation is limited to the zone level.
-- The pump failure rate (1.5 per pump per year) is deliberately **higher than real fleets** (~0.2–0.5) to obtain enough failures. Even so, two simulated years contain only ~9 failures, so Module C metrics will have high variance. Base rates in this data are not realistic.
+- The pump failure rate (1.5 per pump per year) is deliberately **higher than real fleets** (~0.2–0.5) to obtain enough failures. Even so, two simulated years contain only ~9 failures, so Module C uses a 10-year dataset (56 failures, 9 of them in the test period); its metrics still have high variance. Base rates in this data are not realistic.
 - Pump failures are independent, so two pumps of a station can be down at once (a "double failure"). The tank then drains and customers lose supply. This is realistic, but emergency measures (temporary pumps, valve re-routing) are not modelled.
 - Leak events cover ~2% of supplied water. Real non-revenue water is often 10–30%, largely unreported background leakage, which is not modelled as a baseline.
 - No valves, no pipe network graph, and no transient (water-hammer) effects.

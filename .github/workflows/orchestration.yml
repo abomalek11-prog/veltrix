@@ -64,6 +64,7 @@ jobs:
           git diff --stat -- reports dvc.lock
       - name: Second run has nothing to do
         run: |
+          set -o pipefail   # without it the step sees only the exit code of tee
           bash orchestration/airflow/run.sh dags test veltrix_retrain | tee second.log
           test "$("$VELTRIX_PYTHON" -m veltrix.registry status --model veltrix-demand-h1 | wc -l)" = 1
       - name: Serve the bundle and send one simulated week

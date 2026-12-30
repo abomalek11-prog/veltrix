@@ -28,7 +28,7 @@ docker compose cp api:/logs/predictions.jsonl logs/predictions.jsonl
 python -m veltrix.monitoring.report --log logs/predictions.jsonl
 ```
 
-`report` writes `dist/monitoring/summary.json` and one Evidently HTML page per zone. Exit code: 0 ok, 1 drift or degraded, 2 not enough data.
+`report` writes `dist/monitoring/summary.json` and one Evidently HTML page per zone. Exit code: 0 ok, 1 drift or degraded, 3 not enough data (2 is what a wrong argument returns, so it cannot mean "no data").
 
 ## 3. Metrics ([`metrics.py`](../src/veltrix/serving/metrics.py))
 

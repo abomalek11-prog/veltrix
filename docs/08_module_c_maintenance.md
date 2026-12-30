@@ -43,7 +43,7 @@ A future-perturbation test changes all readings after a cut-off and adds a later
 - **Candidates:** `vibration_rule` (score = `vib_7d`), Logistic Regression (median imputation + missing indicators + scaling), Random Forest, HistGradientBoosting. None of them uses class weights, so their probabilities stay interpretable.
 - **Selection:** best validation PR-AUC.
 - **Alerts:**
-  - consecutive alert days of a pump form one episode (one work order)
+  - alert days of a pump with at most 2 quiet days between them form one episode (one work order)
   - a failure counts as caught if an episode starts before it and is active within 14 days before it
   - each threshold is the most sensitive one that keeps validation false episodes ≤ **2 per pump-year**, then frozen for test
 
@@ -53,12 +53,12 @@ A future-perturbation test changes all readings after a cut-off and adds a later
 
 **Test (2032–2033):** 2,863 pump-days, 63 positive (base rate 0.022), 9 failures.
 
-| Candidate | ROC-AUC | PR-AUC | Brier | Caught | Median lead (days) | False episodes / pump-year |
-|-----------|---------|--------|-------|--------|--------------------|----------------------------|
-| vibration_rule | 0.818 | 0.366 | — | 9/9 | 14.0* | 1.90 |
-| logistic_regression | 0.962 | 0.625 | 0.0130 | 8/9 | 4.7 | 0.38 |
-| **random_forest** (selected) | **0.980** | **0.755** | **0.0099** | 9/9 | 7.5 | **4.19** |
-| gradient_boosting | 0.972 | 0.686 | 0.0105 | 8/9 | 6.5 | 4.19 |
+| Candidate | ROC-AUC | PR-AUC | Brier | Caught | Median lead (days) | False episodes / pump-year | Days in alert |
+|-----------|---------|--------|-------|--------|--------------------|----------------------------|---------------|
+| vibration_rule | 0.818 | 0.366 | — | 9/9 | 14.0* | 1.90 | 6.2 % |
+| logistic_regression | 0.962 | 0.625 | 0.0130 | 8/9 | 4.7 | 0.38 | 2.1 % |
+| **random_forest** (selected) | **0.980** | **0.755** | **0.0099** | 9/9 | 7.5 | **4.19** | 4.8 % |
+| gradient_boosting | 0.972 | 0.686 | 0.0105 | 8/9 | 6.5 | 4.19 | 3.4 % |
 
 \* 14 days is the maximum measurable lead (`warn_days`).
 
@@ -74,7 +74,7 @@ A future-perturbation test changes all readings after a cut-off and adds a later
 
 ## 5. Interpretation
 
-- **ROC-AUC is misleading here.** It is above 0.96 for every learned model because 98 % of rows are easy negatives. PR-AUC (0.63–0.76 vs a base rate of 0.022) separates the models.
+- **ROC-AUC is misleading here.** It is above 0.96 for every learned model because 98 % of rows are easy negatives. PR-AUC (0.62–0.75 vs a base rate of 0.022) separates the models.
 - **Row-level ranking ≠ operational value.**
   - The vibration rule has the worst PR-AUC but catches every failure, with the **longest** lead time.
   - Its threshold (1.83 mm/s) sits just above healthy vibration, so it alerts at the first sign of wear. Degradation lasts 15–54 days, far more than 7.
@@ -95,7 +95,9 @@ A future-perturbation test changes all readings after a cut-off and adds a later
 - **Few events:** 9 test failures. One more or one less caught changes recall by 11 points.
 - **Simulated maintenance:** inspections do not detect or prevent anything, and repairs restore "as new".
 - **Same pump design:** there is no cross-fleet generalisation test (e.g. train on P1–P3, test on P4).
-- **Not tracked or versioned yet:** MLflow and DVC come in Phase 3.
+- **The alert metrics do not see how long an alert lasts.** An alert that never ends is one episode and "catches" every failure. The share of pump-days in alert is now in the table (2 to 6 %), so this is not what happened here, but it is not part of the budget.
+- **Selection ignores the rule and the alert budget.** The model is chosen among the learned candidates by row-level PR-AUC. On the test period the vibration rule is the only candidate that catches 9 of 9 inside the budget of 2 false episodes per pump-year, and it cannot be selected.
+- **Tracking and versioning** were added in Phase 3 (docs/09, docs/10).
 
 ## 7. Reproduce
 

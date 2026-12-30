@@ -138,3 +138,20 @@ def test_data_package_never_touches_ground_truth():
                 assert not node.module.startswith(("veltrix.simulator", "veltrix.evaluation")), path
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 assert "scenario_events" not in node.value, path
+
+
+def test_only_the_evaluation_package_opens_the_truth_folder():
+    """Training gets labels through veltrix.evaluation.truth; nothing else may know the path."""
+    src = ROOT / "src" / "veltrix"
+    for path in src.rglob("*.py"):
+        if path.relative_to(src).parts[0] in ("evaluation", "simulator"):
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                # A path part or a file name, not a sentence in a docstring.
+                assert node.value not in ("truth", "scenario_events.parquet"), path
+    for package in ("features", "serving", "monitoring", "data"):
+        for path in (src / package).rglob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    assert not node.module.startswith("veltrix.evaluation.truth"), path

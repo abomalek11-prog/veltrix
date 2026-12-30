@@ -72,6 +72,7 @@ stages:
       - src/veltrix/models/splits.py
       - src/veltrix/models/anomaly
       - src/veltrix/evaluation/anomaly.py
+      - src/veltrix/evaluation/truth.py
     params:
       - configs/anomaly.yaml:
     metrics:
@@ -87,6 +88,7 @@ stages:
       - src/veltrix/models/splits.py
       - src/veltrix/models/maintenance
       - src/veltrix/evaluation/maintenance.py
+      - src/veltrix/evaluation/truth.py
     params:
       - configs/maintenance.yaml:
     metrics:

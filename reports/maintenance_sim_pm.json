@@ -1,6 +1,6 @@
 {
   "data": "SIMULATED (VELTRIX simulator); not evidence of real-world performance",
-  "generated_at_utc": "2026-12-29T10:21:07+00:00",
+  "generated_at_utc": "2026-12-30T11:36:31+00:00",
   "config": {
     "dataset": "data/validated/sim_pm",
     "raw": "data/raw/sim_pm",
@@ -62,7 +62,8 @@
           "median_lead_days": 14.0,
           "alert_episodes": 38,
           "false_episodes": 15,
-          "false_episodes_per_pump_year": 1.9
+          "false_episodes_per_pump_year": 1.9,
+          "alert_days_share": 0.108
         }
       },
       "test": {
@@ -80,7 +81,8 @@
           "median_lead_days": 14.0,
           "alert_episodes": 26,
           "false_episodes": 15,
-          "false_episodes_per_pump_year": 1.9
+          "false_episodes_per_pump_year": 1.9,
+          "alert_days_share": 0.0615
         }
       }
     },
@@ -144,7 +146,8 @@
           "median_lead_days": 6.9,
           "alert_episodes": 29,
           "false_episodes": 15,
-          "false_episodes_per_pump_year": 1.9
+          "false_episodes_per_pump_year": 1.9,
+          "alert_days_share": 0.0517
         }
       },
       "test": {
@@ -205,7 +208,8 @@
           "median_lead_days": 4.7,
           "alert_episodes": 11,
           "false_episodes": 3,
-          "false_episodes_per_pump_year": 0.38
+          "false_episodes_per_pump_year": 0.38,
+          "alert_days_share": 0.0206
         }
       }
     },
@@ -269,7 +273,8 @@
           "median_lead_days": 9.8,
           "alert_episodes": 28,
           "false_episodes": 14,
-          "false_episodes_per_pump_year": 1.77
+          "false_episodes_per_pump_year": 1.77,
+          "alert_days_share": 0.0573
         }
       },
       "test": {
@@ -330,7 +335,8 @@
           "median_lead_days": 7.5,
           "alert_episodes": 42,
           "false_episodes": 33,
-          "false_episodes_per_pump_year": 4.19
+          "false_episodes_per_pump_year": 4.19,
+          "alert_days_share": 0.0475
         }
       }
     },
@@ -394,7 +400,8 @@
           "median_lead_days": 7.3,
           "alert_episodes": 30,
           "false_episodes": 15,
-          "false_episodes_per_pump_year": 1.9
+          "false_episodes_per_pump_year": 1.9,
+          "alert_days_share": 0.0465
         }
       },
       "test": {
@@ -455,7 +462,8 @@
           "median_lead_days": 6.5,
           "alert_episodes": 42,
           "false_episodes": 33,
-          "false_episodes_per_pump_year": 4.19
+          "false_episodes_per_pump_year": 4.19,
+          "alert_days_share": 0.0342
         }
       }
     }

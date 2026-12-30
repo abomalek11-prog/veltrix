@@ -739,16 +739,20 @@ stages:
       nfiles: 4
     - path: src/veltrix/evaluation/anomaly.py
       hash: md5
-      md5: 8cd997c8835d625ac68db7d8e02db131
-      size: 6852
+      md5: 142baae03953979f19c3d3a8159c54e7
+      size: 10208
+    - path: src/veltrix/evaluation/truth.py
+      hash: md5
+      md5: 1d0547e5f1c774a79ad82cf880869c21
+      size: 750
     - path: src/veltrix/features/anomaly.py
       hash: md5
       md5: c724e5433e2d1131ab07c53ba2871ffd
       size: 3353
     - path: src/veltrix/models/anomaly
       hash: md5
-      md5: 5545ebd9928517fe613cd211e9e72742.dir
-      size: 17801
+      md5: 617637cc4cf8bf491c054c1f1a563d7a.dir
+      size: 17934
       nfiles: 6
     - path: src/veltrix/models/splits.py
       hash: md5
@@ -771,8 +775,8 @@ stages:
     outs:
     - path: reports/anomaly_sim_long.json
       hash: md5
-      md5: 5fd2e76acde1054f160e4b64e10d1998
-      size: 6903
+      md5: 76479096d02b70ee2d50dd46cc2d9f06
+      size: 9198
   train_maintenance:
     cmd: python -m veltrix.models.maintenance.train --config 
       configs/maintenance.yaml --out reports/maintenance_sim_pm.json
@@ -789,16 +793,20 @@ stages:
       nfiles: 4
     - path: src/veltrix/evaluation/maintenance.py
       hash: md5
-      md5: dfff76d9c0899f38be4b9bba78b25368
-      size: 5146
+      md5: 00d14cc9b51f997a7c20aafffe006177
+      size: 5375
+    - path: src/veltrix/evaluation/truth.py
+      hash: md5
+      md5: 1d0547e5f1c774a79ad82cf880869c21
+      size: 750
     - path: src/veltrix/features/maintenance.py
       hash: md5
       md5: 61c162166ba492bb36c560c68651582f
       size: 5948
     - path: src/veltrix/models/maintenance
       hash: md5
-      md5: e51de910cb45448a68fb570e6dc5b60e.dir
-      size: 11873
+      md5: c5adade1a049758d28bf7170d6fb9c3a.dir
+      size: 12107
       nfiles: 3
     - path: src/veltrix/models/splits.py
       hash: md5
@@ -832,5 +840,5 @@ stages:
     outs:
     - path: reports/maintenance_sim_pm.json
       hash: md5
-      md5: c6db44a56c9831115dc8ddcc32bdb6b0
-      size: 11958
+      md5: 7ed778f9a952c519d89ab2557767ad97
+      size: 12261

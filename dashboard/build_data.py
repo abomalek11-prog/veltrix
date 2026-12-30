@@ -184,7 +184,8 @@ def build() -> dict:
 
 def main() -> None:
     page = PAGE.read_text(encoding="utf-8")
-    data = json.dumps(build(), separators=(",", ":"))
+    # "</" must not appear inside a <script> block, whatever the data holds.
+    data = json.dumps(build(), separators=(",", ":")).replace("</", "<\\/")
     page, n = BLOCK.subn(lambda m: m[1] + data + m[3], page)
     if n != 1:
         raise SystemExit("data block not found in dashboard/index.html")

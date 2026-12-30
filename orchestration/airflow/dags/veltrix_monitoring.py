@@ -15,7 +15,7 @@ from datetime import datetime
 from airflow.sdk import DAG
 from veltrix_common import project_task
 
-NOT_ENOUGH_DATA = 2  # veltrix.monitoring.report
+NOT_ENOUGH_DATA = 3  # veltrix.monitoring.report
 # A manual run has no logical date.
 DAY = "{{ (dag_run.logical_date or dag_run.run_after) | ds }}"
 

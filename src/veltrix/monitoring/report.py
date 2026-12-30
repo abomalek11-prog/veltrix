@@ -4,7 +4,8 @@ Usage (PowerShell, from the project root):
     python -m veltrix.monitoring.report --log logs/predictions.jsonl --out dist/monitoring
 
 Writes summary.json, and per zone an Evidently HTML report. Exit code: 0 = ok,
-1 = drift or degraded accuracy, 2 = not enough data for a verdict. A scheduler
+1 = drift or degraded accuracy, 3 = not enough data for a verdict (not 2:
+argparse returns 2 for a bad argument, which must not look like 'no data'). A scheduler
 (Phase 7) can act on it.
 
 Drift and accuracy are separate verdicts. Drift is available at once but only
@@ -58,16 +59,25 @@ def load_config(path: str | Path) -> MonitoringConfig:
     return MonitoringConfig.model_validate(yaml.safe_load(Path(path).read_text(encoding="utf-8")))
 
 
+NO_VERDICT = 3  # exit code
+
+
 def read_log(path: Path) -> pd.DataFrame:
     """The log and its rotated parts (<name>.1, ...), one row per forecast."""
     files = [path, *path.parent.glob(f"{path.name}.[0-9]*")]
-    rows = [
-        json.loads(line)
-        for f in files
-        if f.is_file()
-        for line in f.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    rows, broken = [], 0
+    for f in files:
+        if not f.is_file():
+            continue
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                broken += 1  # cut off when the service was killed during a write
+    if broken:
+        print(f"skipped {broken} unreadable line(s) in {path}", file=sys.stderr)
     if not rows:
         return pd.DataFrame()
     df = pd.json_normalize(rows)
@@ -222,13 +232,13 @@ def main(argv: list[str] | None = None) -> int:
     if log.empty:
         # Not a verdict about the model, so not exit code 1.
         print(f"no forecasts to judge in {a.log}")
-        return 2
+        return NO_VERDICT
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     summary = build_report(log, hourly, cfg, gates, out)
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    return {"ok": 0, "attention": 1, "insufficient_data": 2}[summary["status"]]
+    return {"ok": 0, "attention": 1, "insufficient_data": NO_VERDICT}[summary["status"]]
 
 
 if __name__ == "__main__":

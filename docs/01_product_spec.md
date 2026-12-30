@@ -1,6 +1,6 @@
 # 01 — Product Specification
 
-**Status:** Draft v0.1 (Phase 0)
+**Status:** written in Phase 0, before the build, and kept as written. The last section lists where the build differs.
 
 ## 1. Problem
 
@@ -42,3 +42,14 @@ Water utilities lose a large share of produced water as **non-revenue water**: l
 - **Serving:** FastAPI with prediction endpoints, `/health` and `/ready`, and pytest coverage.
 
 **Out of MVP:** Airflow, Kubernetes, Terraform, Grafana, deep learning and the product UI.
+
+## As built (Phase 10 review)
+
+| This document says | What was built |
+|--------------------|----------------|
+| G2: detect abnormal behaviour and categorise it | Leaks only, no categories (docs/07). Recall is reported per leak type with its chance level; only burst detection is a result (docs/17). |
+| G3: PR-AUC above the logistic-regression baseline | True for the Random Forest (0.75 against 0.62), but it raises too many false alerts and the quality gate keeps it out of production (docs/08). |
+| G4: a unified status per zone | Not built as a component or an endpoint. The dashboard shows the three modules' outputs side by side (docs/16). |
+| 3 pumps, about 20 sensors, 1–2 simulated years | 4 pumps, 28 sensors; datasets of 2, 6 and 10 years (docs/05, docs/10). |
+| Module C: Logistic Regression vs. Random Forest | A vibration rule, Logistic Regression, Random Forest and gradient boosting. |
+| Out of MVP: Airflow, Kubernetes, Terraform, Grafana, the product UI | All built after the MVP, in Phases 6 to 9. Deep learning was not. |

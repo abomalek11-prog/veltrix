@@ -6,7 +6,7 @@
 
 ![VELTRIX results on simulated data](docs/assets/cover.png)
 
-VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the operational health of a water distribution network. It covers demand forecasting, leak and anomaly detection, and pump predictive maintenance, combined into a single infrastructure-health layer.
+VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the operational health of a water distribution network. It covers demand forecasting, leak and anomaly detection, and pump predictive maintenance, shown together on one operations page.
 
 > **Note:** VELTRIX currently runs on data from a configurable **synthetic simulator**. Reported metrics describe performance on simulated data only and do not demonstrate real-world accuracy.
 
@@ -24,7 +24,7 @@ VELTRIX is an end-to-end ML and MLOps platform for monitoring and predicting the
 | 7 | Airflow orchestration | Done: weekly retraining with quality gates, daily drift and accuracy job |
 | 8 | Kubernetes & Terraform | Done on a local cluster (kind): two replicas, rolling updates, models as an image, Terraform for cluster and namespace. No cloud |
 | 9 | Product dashboard | Done: operations page ([dashboard/index.html](dashboard/index.html)) that replays stored results and, served by the API, asks the live models |
-| 10 | Final engineering review | Planned |
+| 10 | Final engineering review | Done |
 
 ## Quick start (Windows PowerShell)
 
@@ -38,7 +38,10 @@ dvc repro
 dvc metrics show
 
 # Model registry: quality gate, promotion, rollback (docs/09)
+# (the API needs all three of these in production; the pump model does not pass its gate)
 python -m veltrix.registry gate --model veltrix-demand-h1 --promote
+python -m veltrix.registry gate --model veltrix-demand-h24 --promote
+python -m veltrix.registry gate --model veltrix-leak-detector --promote
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 # Prediction API (docs/11): interactive docs at http://127.0.0.1:8000/docs
@@ -83,4 +86,5 @@ The demo page needs no installation: open `demo/index.html` in a browser. It rep
 - [Orchestration (Airflow)](docs/14_orchestration_airflow.md)
 - [Kubernetes and Terraform](docs/15_kubernetes_terraform.md)
 - [Operations dashboard](docs/16_dashboard.md)
+- [Final engineering review: what was wrong and what still is](docs/17_final_review.md)
 - [Architecture decisions](docs/decisions/)

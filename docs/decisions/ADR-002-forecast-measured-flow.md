@@ -24,4 +24,4 @@ The target is the hourly mean of **measured** zone inflow (`FT-<zone>`), using o
 - Leaks are part of the target. A model with recent lags gradually learns a persistent leak as normal. Forecast residuals are therefore a weaker leak signal for Module B than residuals against true consumption would be.
 - Sensor faults that pass validation (e.g. drift within range) contaminate the target.
 
-**Revisit** when designing Module B. Options include a separate model trained on leak-free periods (identified from repair records, not simulator truth), and minimum-night-flow features.
+**Revisited** when Module B was designed (docs/07): minimum-night-flow features were adopted, the leak-free forecasting model was not built, and Module B does not use forecast residuals. The options were: Options include a separate model trained on leak-free periods (identified from repair records, not simulator truth), and minimum-night-flow features.

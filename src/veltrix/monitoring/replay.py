@@ -77,7 +77,8 @@ def main(argv: list[str] | None = None) -> int:
         counts[path, post(a.url + path, body)] += 1
     for (path, status), n in sorted(counts.items()):
         print(f"{path:<22} {status}  {n}")
-    return 0
+    # Some refusals are expected (hours without readings). None accepted is not.
+    return 0 if any(status == 200 for _, status in counts) else 1
 
 
 if __name__ == "__main__":

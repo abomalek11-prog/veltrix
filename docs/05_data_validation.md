@@ -31,7 +31,7 @@ Implicit missingness (absent rows) is counted separately in the quality report, 
 
 ## 4. Measured rule performance (SIMULATED data)
 
-> Measured on `sim_v1` (seed 42, 2 simulated years, 28 sensors). **Synthetic data: this does not demonstrate real-world performance.** Reproduce with the commands in the README. Raw output: [`reports/quality_rules_sim_v1.json`](../reports/quality_rules_sim_v1.json).
+> Measured on `sim_v1` (seed 42, 2 simulated years, 28 sensors). **Synthetic data: this does not demonstrate real-world performance.** Reproduce with the commands in section 5. Raw output: [`reports/quality_rules_sim_v1.json`](../reports/quality_rules_sim_v1.json).
 
 | Metric | Value |
 |--------|-------|
@@ -46,7 +46,7 @@ Implicit missingness (absent rows) is counted separately in the quality report, 
 
 **Why precision is so high:** the simulator's noise is Gaussian and independent, so healthy sensors almost never repeat a value 8 times. Real sensors with coarse resolution or slow-moving signals will produce more false positives. This number is optimistic.
 
-**Drift is a blind spot.** The 3 "noticed" drifts were caught only because a downward drift pushed a near-zero signal (power or vibration of a stopped pump) **below** its physical minimum. A drift that stays within range is invisible to per-sensor rules. Detecting it needs cross-sensor or physics-based consistency checks, planned for Module B.
+**Drift is a blind spot.** The 3 "noticed" drifts were caught only because a downward drift pushed a near-zero signal (power or vibration of a stopped pump) **below** its physical minimum. A drift that stays within range is invisible to per-sensor rules. Detecting it needs cross-sensor or physics-based consistency checks. Module B was built without them, and drifting sensors cause part of its false alarms (docs/07).
 
 **Online detection delay:** the batch rule flags a stuck run retroactively from its first reading. A live system can only conclude "stuck" after `stuck_min_run` readings, i.e. **≥ 1 h 45 min** after the fault starts.
 

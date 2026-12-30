@@ -30,6 +30,7 @@ from veltrix.evaluation.anomaly import (
     hour_level_pr_auc,
     leak_active,
 )
+from veltrix.evaluation.truth import events_path, load_events
 from veltrix.features.anomaly import ANOMALY_FEATURES, build_anomaly_features
 from veltrix.features.demand import hourly_zone_metric
 from veltrix.models.anomaly.detectors import build_detectors
@@ -39,6 +40,7 @@ from veltrix.tracking import dataset_tags, log_candidate_metrics, numeric_metric
 
 EXPERIMENT = "veltrix-leak-detection"
 REGISTERED_MODEL = "veltrix-leak-detector"
+CHANCE_SHIFTS = 500  # random time shifts for the chance level of event recall
 
 logger = logging.getLogger("veltrix.anomaly")
 
@@ -101,7 +103,7 @@ def main(argv: list[str] | None = None) -> None:
 
     # Ground truth: used ONLY for threshold calibration (val) and evaluation.
     truth = Path(cfg.truth)
-    events = pd.read_parquet(truth / "truth" / "scenario_events.parquet")
+    events = load_events(truth)
     manifest = json.loads((truth / "manifest.json").read_text(encoding="utf-8"))
     related = zone_related_assets(manifest["config"])
 
@@ -137,7 +139,9 @@ def main(argv: list[str] | None = None) -> None:
         res = {"threshold_from_val": thr}
         for s in ("val", "test"):
             active = leak_active(parts[s]["hour"], parts[s]["zone"], events)
-            r = evaluate_alarms(parts[s], scores[s] > thr, events, related, gap)
+            r = evaluate_alarms(
+                parts[s], scores[s] > thr, events, related, gap, chance_shifts=CHANCE_SHIFTS
+            )
             r["hour_level_pr_auc"] = hour_level_pr_auc(scores[s], active)
             r["hour_level_base_rate"] = round(float(active.mean()), 4)
             res[s] = r
@@ -153,7 +157,7 @@ def main(argv: list[str] | None = None) -> None:
 
     # --- MLflow: metrics of every candidate, plus the selected detector as a
     # servable model (pyfunc "model from code", see serving_model.py).
-    tags = dataset_tags(src, [truth / "truth" / "scenario_events.parquet"])
+    tags = dataset_tags(src, [events_path(truth)])
     with tracked_run(
         EXPERIMENT, "leak-detection", report["config"], tags, enabled=not a.no_track
     ) as run:

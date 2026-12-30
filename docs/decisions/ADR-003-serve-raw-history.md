@@ -26,4 +26,4 @@ The demand models expect 20 engineered columns: lags, rolling means, seasonal la
 
 ## Not done the same way: pump risk
 
-`POST /v1/maintenance/pump-risk` takes the 10 daily condition features directly. Computing them needs 90 days of 15-minute readings from four sensors plus the maintenance log, which is far too much for one request body. In production those features come from a scheduled feature job (Phase 7, Airflow). The API validates their ranges and the presence of every column. The same feature code then has to run in that job, which is the skew risk this ADR moves there.
+`POST /v1/maintenance/pump-risk` takes the 10 daily condition features directly. Computing them needs 90 days of 15-minute readings from four sensors plus the maintenance log, which is far too much for one request body. In production those features would come from a scheduled feature job. That job was **not built**: Phase 7 has only the retraining and monitoring DAGs, and no pump model is in production. The API validates their ranges and the presence of every column. The same feature code then has to run in that job, which is the skew risk this ADR moves there.

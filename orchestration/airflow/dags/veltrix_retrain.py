@@ -46,6 +46,7 @@ with DAG(
         "export_bundle",
         "serving.bundle --out dist/model-bundle",
         trigger_rule=TriggerRule.ALL_DONE_MIN_ONE_SUCCESS,
+        **RETRY,
     )
     attention = BashOperator(
         task_id="needs_attention",

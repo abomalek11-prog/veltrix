@@ -54,8 +54,11 @@ spec:
             requests: {cpu: 250m, memory: 900Mi}
             limits: {memory: 1536Mi}
           # Three probes, three questions.
+          # Models load before the server listens, so /health answers only when
+          # loading is over. /ready here would kill and restart, every 3 minutes,
+          # a pod whose model cannot be loaded; it must stay up and say why.
           startupProbe:     # Has it finished loading? Until then the others wait.
-            httpGet: {path: /ready, port: http}
+            httpGet: {path: /health, port: http}
             periodSeconds: 3
             failureThreshold: 60    # up to 3 minutes
           readinessProbe:   # May it receive traffic now? No -> out of the Service.

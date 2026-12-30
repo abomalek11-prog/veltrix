@@ -22,6 +22,6 @@ Build a configurable, seeded Python simulator first. Its approximate physical re
 **Negative**
 
 - Results do not demonstrate real-world accuracy.
-- There is a risk that models learn the generator. This is mitigated by randomised scenarios and held-out parameters.
+- There is a risk that models learn the generator. Randomised scenarios reduce it a little. Held-out parameter ranges were planned and not built (docs/04).
 
 **Revisit when** the MVP pipeline is stable, and EPANET/WNTR can be evaluated for measurable added value.

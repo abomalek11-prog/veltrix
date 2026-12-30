@@ -36,6 +36,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from veltrix.evaluation.maintenance import choose_threshold, event_metrics, row_metrics
+from veltrix.evaluation.truth import events_path, load_events
 from veltrix.features.maintenance import (
     MAINTENANCE_FEATURES,
     build_maintenance_features,
@@ -156,7 +157,7 @@ def main(argv: list[str] | None = None) -> None:
     mlog = pd.read_parquet(raw / "maintenance_log.parquet")
     features = build_maintenance_features(pump_readings(validated, sensors), mlog)
 
-    events = pd.read_parquet(raw / "truth" / "scenario_events.parquet")  # labels only
+    events = load_events(raw)  # labels, threshold calibration and scoring only
     failures = events[events["type"] == "pump_failure"]
     data = failure_labels(features, events, cfg.horizon_days, validated["timestamp"].max())
     parts = split_rows(data, cfg)
@@ -180,15 +181,20 @@ def main(argv: list[str] | None = None) -> None:
         cand.fit(x["train"], y["train"])
         fitted[cand.name] = cand
         sc = {s: cand.score(x[s]) for s in ("val", "test")}
-        thr = choose_threshold(
-            parts["val"],
-            sc["val"],
-            failures,
-            al.max_false_episodes_per_pump_year,
-            al.warn_days,
-            al.merge_gap_days,
+        # Rounded here, before it is used: the value that is evaluated below is
+        # then exactly the value that is stored with the model and served.
+        thr = round(
+            choose_threshold(
+                parts["val"],
+                sc["val"],
+                failures,
+                al.max_false_episodes_per_pump_year,
+                al.warn_days,
+                al.merge_gap_days,
+            ),
+            5,
         )
-        res: dict = {"alert_threshold_from_val": round(thr, 5)}
+        res: dict = {"alert_threshold_from_val": thr}
         for s in ("val", "test"):
             r = row_metrics(y[s], sc[s], cand.is_probability)
             r["events"] = event_metrics(
@@ -227,9 +233,7 @@ def main(argv: list[str] | None = None) -> None:
         # Row-level and event-level metric names do not overlap: no prefix needed.
         return {**numeric_metrics(r), **numeric_metrics(r["events"])}
 
-    tags = dataset_tags(
-        src, [raw / "maintenance_log.parquet", raw / "truth" / "scenario_events.parquet"]
-    )
+    tags = dataset_tags(src, [raw / "maintenance_log.parquet", events_path(raw)])
     with tracked_run(
         EXPERIMENT, "pump-failure-7d", report["config"], tags, enabled=not a.no_track
     ) as run:

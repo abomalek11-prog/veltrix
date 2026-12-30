@@ -1,6 +1,6 @@
 {
   "data": "SIMULATED (VELTRIX simulator); not evidence of real-world performance",
-  "generated_at_utc": "2026-12-29T10:22:01+00:00",
+  "generated_at_utc": "2026-12-30T11:35:57+00:00",
   "config": {
     "dataset": "data/validated/sim_long",
     "truth": "data/raw/sim_long",
@@ -27,19 +27,27 @@
         "false_episodes": 40,
         "episode_precision": 0.612,
         "false_alarms_per_zone_month": 0.832,
+        "false_alarms_per_leak_free_zone_month": 1.154,
+        "alarm_hours_share": 0.0142,
         "event_recall": 0.824,
+        "burst_recall": 1.0,
+        "gradual_recall": 0.769,
         "by_type": {
           "leak_gradual": {
             "events": 13,
             "detected": 10,
             "recall": 0.769,
-            "median_delay_h": 74.0
+            "median_delay_h": 75.0,
+            "chance_recall": 0.656,
+            "chance_p": 0.236
           },
           "leak_burst": {
             "events": 4,
             "detected": 4,
             "recall": 1.0,
-            "median_delay_h": 1.4
+            "median_delay_h": 2.4,
+            "chance_recall": 0.038,
+            "chance_p": 0.0
           }
         },
         "false_alarm_causes": {
@@ -54,19 +62,27 @@
         "false_episodes": 54,
         "episode_precision": 0.495,
         "false_alarms_per_zone_month": 1.132,
+        "false_alarms_per_leak_free_zone_month": 1.441,
+        "alarm_hours_share": 0.0178,
         "event_recall": 0.92,
+        "burst_recall": 1.0,
+        "gradual_recall": 0.818,
         "by_type": {
           "leak_gradual": {
             "events": 11,
             "detected": 9,
             "recall": 0.818,
-            "median_delay_h": 131.8
+            "median_delay_h": 132.8,
+            "chance_recall": 0.707,
+            "chance_p": 0.32
           },
           "leak_burst": {
             "events": 14,
             "detected": 14,
             "recall": 1.0,
-            "median_delay_h": 1.0
+            "median_delay_h": 2.0,
+            "chance_recall": 0.049,
+            "chance_p": 0.0
           }
         },
         "false_alarm_causes": {
@@ -85,19 +101,27 @@
         "false_episodes": 48,
         "episode_precision": 0.461,
         "false_alarms_per_zone_month": 0.998,
+        "false_alarms_per_leak_free_zone_month": 1.385,
+        "alarm_hours_share": 0.1441,
         "event_recall": 0.765,
+        "burst_recall": 0.5,
+        "gradual_recall": 0.846,
         "by_type": {
           "leak_gradual": {
             "events": 13,
             "detected": 11,
             "recall": 0.846,
-            "median_delay_h": 130.2
+            "median_delay_h": 131.2,
+            "chance_recall": 0.678,
+            "chance_p": 0.146
           },
           "leak_burst": {
             "events": 4,
             "detected": 2,
             "recall": 0.5,
-            "median_delay_h": 5.0
+            "median_delay_h": 5.8,
+            "chance_recall": 0.133,
+            "chance_p": 0.102
           }
         },
         "false_alarm_causes": {
@@ -113,19 +137,27 @@
         "false_episodes": 69,
         "episode_precision": 0.415,
         "false_alarms_per_zone_month": 1.446,
+        "false_alarms_per_leak_free_zone_month": 1.841,
+        "alarm_hours_share": 0.1501,
         "event_recall": 0.72,
+        "burst_recall": 0.571,
+        "gradual_recall": 0.909,
         "by_type": {
           "leak_gradual": {
             "events": 11,
             "detected": 10,
             "recall": 0.909,
-            "median_delay_h": 97.9
+            "median_delay_h": 98.9,
+            "chance_recall": 0.734,
+            "chance_p": 0.17
           },
           "leak_burst": {
             "events": 14,
             "detected": 8,
             "recall": 0.571,
-            "median_delay_h": 3.8
+            "median_delay_h": 4.8,
+            "chance_recall": 0.194,
+            "chance_p": 0.0
           }
         },
         "false_alarm_causes": {
@@ -145,19 +177,27 @@
         "false_episodes": 45,
         "episode_precision": 0.628,
         "false_alarms_per_zone_month": 0.936,
+        "false_alarms_per_leak_free_zone_month": 1.298,
+        "alarm_hours_share": 0.0333,
         "event_recall": 0.824,
+        "burst_recall": 1.0,
+        "gradual_recall": 0.769,
         "by_type": {
           "leak_gradual": {
             "events": 13,
             "detected": 10,
             "recall": 0.769,
-            "median_delay_h": 74.0
+            "median_delay_h": 75.0,
+            "chance_recall": 0.686,
+            "chance_p": 0.35
           },
           "leak_burst": {
             "events": 4,
             "detected": 4,
             "recall": 1.0,
-            "median_delay_h": 1.4
+            "median_delay_h": 2.4,
+            "chance_recall": 0.048,
+            "chance_p": 0.0
           }
         },
         "false_alarm_causes": {
@@ -172,19 +212,27 @@
         "false_episodes": 52,
         "episode_precision": 0.523,
         "false_alarms_per_zone_month": 1.09,
+        "false_alarms_per_leak_free_zone_month": 1.387,
+        "alarm_hours_share": 0.0289,
         "event_recall": 0.92,
+        "burst_recall": 1.0,
+        "gradual_recall": 0.818,
         "by_type": {
           "leak_gradual": {
             "events": 11,
             "detected": 9,
             "recall": 0.818,
-            "median_delay_h": 131.8
+            "median_delay_h": 132.8,
+            "chance_recall": 0.715,
+            "chance_p": 0.336
           },
           "leak_burst": {
             "events": 14,
             "detected": 14,
             "recall": 1.0,
-            "median_delay_h": 1.0
+            "median_delay_h": 2.0,
+            "chance_recall": 0.059,
+            "chance_p": 0.0
           }
         },
         "false_alarm_causes": {
@@ -203,19 +251,27 @@
         "false_episodes": 48,
         "episode_precision": 0.4,
         "false_alarms_per_zone_month": 0.998,
+        "false_alarms_per_leak_free_zone_month": 1.385,
+        "alarm_hours_share": 0.0122,
         "event_recall": 0.588,
+        "burst_recall": 1.0,
+        "gradual_recall": 0.462,
         "by_type": {
           "leak_gradual": {
             "events": 13,
             "detected": 6,
             "recall": 0.462,
-            "median_delay_h": 154.1
+            "median_delay_h": 155.1,
+            "chance_recall": 0.562,
+            "chance_p": 0.94
           },
           "leak_burst": {
             "events": 4,
             "detected": 4,
             "recall": 1.0,
-            "median_delay_h": 0.4
+            "median_delay_h": 1.4,
+            "chance_recall": 0.035,
+            "chance_p": 0.0
           }
         },
         "false_alarm_causes": {
@@ -230,19 +286,27 @@
         "false_episodes": 76,
         "episode_precision": 0.321,
         "false_alarms_per_zone_month": 1.593,
+        "false_alarms_per_leak_free_zone_month": 2.028,
+        "alarm_hours_share": 0.0205,
         "event_recall": 0.88,
+        "burst_recall": 1.0,
+        "gradual_recall": 0.727,
         "by_type": {
           "leak_gradual": {
             "events": 11,
             "detected": 8,
             "recall": 0.727,
-            "median_delay_h": 221.9
+            "median_delay_h": 222.9,
+            "chance_recall": 0.681,
+            "chance_p": 0.52
           },
           "leak_burst": {
             "events": 14,
             "detected": 14,
             "recall": 1.0,
-            "median_delay_h": 0.5
+            "median_delay_h": 1.5,
+            "chance_recall": 0.057,
+            "chance_p": 0.0
           }
         },
         "false_alarm_causes": {

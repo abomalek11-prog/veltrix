@@ -64,10 +64,10 @@
 ## 5. Limitations
 
 - **Optimistic:** the simulator's demand is a clean product of daily × weekly × seasonal × AR(1) noise. Real demand has weather, holidays, events and behavioural change, none of them simulated. Real errors will be larger.
-- **Leaks are in the target.** Recent lags let a model absorb a long gradual leak as "normal", which weakens forecast residuals as a leak signal. This must be handled when Module B uses them.
+- **Leaks are in the target.** Recent lags let a model absorb a long gradual leak as "normal", which weakens forecast residuals as a leak signal. Module B therefore does not use forecast residuals: it compares the flow with the same hour last week and with the night minimum (docs/07).
 - **No uncertainty yet:** point forecasts only. Prediction intervals are needed for the dashboard's forecast bands.
 - **One split, one seed:** no rolling-origin backtesting yet, so the variance of these numbers is unknown.
-- **Not tracked or versioned yet:** MLflow and DVC come in Phase 3.
+- **Tracking and versioning** were added in Phase 3 (docs/09, docs/10).
 
 ## 6. Reproduce
 

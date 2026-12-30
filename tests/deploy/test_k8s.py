@@ -64,6 +64,9 @@ def test_probes_call_routes_the_api_has(api):
     assert set(probes.values()) <= routes
     # A liveness probe on /ready would restart a pod that is only still loading.
     assert probes["livenessProbe"] == "/health" and probes["readinessProbe"] == "/ready"
+    # A failed startup probe restarts too. A model that cannot load must leave the
+    # pod running and not ready, where /ready and /v1/models give the reason.
+    assert probes["startupProbe"] == "/health"
 
 
 def test_every_container_meets_the_restricted_pod_security_standard(pod):
@@ -92,6 +95,8 @@ def test_a_rollout_fits_into_the_namespace_quota(objects, pod, api):
     quota = mib(re.search(r'"limits\.memory"\s*=\s*"(\w+)"', TERRAFORM)[1])
     assert most_pods * max(limit, init) <= quota
     assert most_pods <= int(re.search(r'pods\s*=\s*"(\d+)"', TERRAFORM)[1])
+    request = mib(api["resources"]["requests"]["memory"])
+    assert most_pods * request <= mib(re.search(r'"requests\.memory"\s*=\s*"(\w+)"', TERRAFORM)[1])
 
 
 def test_one_pod_always_serves(objects):

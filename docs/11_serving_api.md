@@ -35,7 +35,7 @@ Every response carries `x-request-id` (the caller's id is kept if sent) and `x-p
 | Strict request schemas (`extra="forbid"`) | A misspelled field fails with 422 instead of being silently ignored. |
 | Naive timestamps only | Calendar features use the network's local hour. A timezone-aware value is rejected, not converted by a guess. |
 | `n_jobs=1` at load | One-row predictions: worker threads cost more than they save (94 ms -> 31 ms per forest call, measured). Predictions are unchanged. |
-| Restart to change version | One process = one model version: easy to reason about and to roll back. In Phase 8, a rolling restart. |
+| Restart to change version | One process = one model version: easy to reason about and to roll back. On Kubernetes, a rolling restart (docs/15). |
 | Binds to `127.0.0.1` by default | The API has no authentication yet. It is not exposed beyond the machine unless asked. |
 
 ## 3. Input validation (422)
@@ -86,7 +86,7 @@ The selected detector is a rule (`combined_rule`: the larger of the flow residua
 |------|------|
 | Select (`packaging.select_detector`) | On **validation** only: highest event recall, then highest episode precision. Every threshold already meets the false-alarm budget on validation. Result: `combined_rule` (recall 0.824, precision 0.628; `flow_rule` ties on recall with precision 0.612). |
 | Register | `veltrix-leak-detector`, tagged with `detector` and `alarm_threshold` (2.565). Training registers it as part of `dvc repro`. |
-| Gate (`configs/quality_gates.yaml`) | Test event recall >= 0.80 and false alarms <= 1.5 per zone-month: the budget of 1 plus a 50 % margin, the same rule as the pump model. Non-inferiority vs production. |
+| Gate (`configs/quality_gates.yaml`) | Test event recall >= 0.80, burst recall >= 0.90, at most 10 % of hours in alarm (both added in the Phase 10 review) and false alarms <= 1.5 per zone-month: the budget of 1 plus a 50 % margin, the same rule as the pump model. Non-inferiority vs production. |
 | Result (2026-12-14) | v1 **passed** (recall 0.92, 1.09 false alarms per zone-month) and was promoted to `production`. |
 
 Isolation Forest is not servable by this packaging. If validation ever selected it, training would log a warning and register nothing, rather than ship a different detector.
@@ -96,7 +96,7 @@ Isolation Forest is not servable by this packaging. If validation ever selected 
 `POST /v1/leak/check` takes the zone, the hour, **888 hourly flow values (37 days)** and optionally pressure. The night-flow reference needs the 29 nights from 35 to 7 nights before the latest finished night; 37 days covers the worst case (a check at 03:00). Features come from `build_anomaly_features`, the training function (ADR-003). The response gives the score, the threshold, the alarm and the five features as evidence.
 
 - **An alarm is a reason to investigate, not a confirmed leak.** About 48 % of test alarm episodes are false (episode precision 0.523, docs/07).
-- **One hour at a time.** Merging alarm hours into episodes (`alarms.py`) is stateful across hours, so it belongs to the alerting layer (Phases 6–7), not to a stateless prediction call.
+- **One hour at a time.** Merging alarm hours into episodes (`alarms.py`) is stateful across hours, so it belongs to an alerting layer, not to a stateless prediction call. That layer was not built: Phase 6 alerts only on the rate of alarm hours (docs/13).
 - **Conservative on gaps.** More than 25 % missing flow hours, or a missing check hour, gives 422 instead of a score. Offline evaluation fills missing features with "no evidence"; the API refuses, because a caller can retry with better data and a score built on gaps looks more certain than it is.
 
 ### Verification

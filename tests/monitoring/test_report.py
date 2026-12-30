@@ -100,6 +100,20 @@ def test_read_log_merges_rotated_files_and_repeated_requests(tmp_path):
     assert read_log(tmp_path / "none.jsonl").empty
 
 
+def test_line_cut_off_by_a_killed_service_is_skipped(tmp_path, capsys):
+    rec = {"logged_at": "1", "zone": "Z1", "origin": "2025-10-06T00:00:00", "horizon_h": 1}
+    whole = json.dumps({**rec, "prediction": 10.0, "features": {"y_lag0": 1.0}})
+    (tmp_path / "p.jsonl").write_text(whole + "\n" + whole[:40], encoding="utf-8")
+    assert read_log(tmp_path / "p.jsonl")["prediction"].tolist() == [10.0]
+    assert "skipped 1 unreadable line" in capsys.readouterr().err
+
+
+def test_bad_argument_does_not_look_like_missing_data():
+    with pytest.raises(SystemExit) as stop:
+        report.main(["--no-such-flag"])
+    assert stop.value.code != report.NO_VERDICT
+
+
 def test_window_includes_its_start_and_excludes_its_end(hourly):
     w = in_window(_log(hourly, days=4), START + pd.Timedelta(days=3), 2)
     assert w["origin"].min() == START + pd.Timedelta(days=1)
@@ -109,7 +123,7 @@ def test_window_includes_its_start_and_excludes_its_end(hourly):
 def test_missing_log_is_no_verdict_instead_of_a_model_problem(hourly, tmp_path, monkeypatch):
     monkeypatch.setattr(report, "hourly_zone_flow", lambda *_: hourly)
     monkeypatch.setattr(report.pd, "read_parquet", lambda *_: None)
-    assert report.main(["--log", str(tmp_path / "none.jsonl"), "--out", str(tmp_path)]) == 2
+    assert report.main(["--log", str(tmp_path / "none.jsonl"), "--out", str(tmp_path)]) == 3
 
 
 def test_replay_sends_history_up_to_the_origin_only(hourly):

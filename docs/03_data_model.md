@@ -1,6 +1,6 @@
 # 03 — Data Model
 
-**Status:** Draft v0.1 (Phase 0)
+**Status:** written in Phase 0, before the build, and kept as written. The last section lists where the build differs.
 
 ## 1. Entities
 
@@ -89,3 +89,7 @@ Produced by `python -m veltrix.simulator --config <yaml> --out <dir>`:
 ### A note on `pump_degradation` and censoring
 
 A `pump_degradation` event runs from degradation onset to failure. If the simulation ends before the failure, the event is cut at the horizon and has no matching `pump_failure`. That is **right-censoring**: we know the pump was degrading but not when it would have failed. Labels and evaluation must treat censored windows explicitly, not as "no failure".
+
+## As built (Phase 10 review)
+
+The entity table in section 1 is the Phase 0 sketch. The simulator has no Source or Pipe entity and no pipe network graph (docs/04), and it does not store install dates, locations, population served or a sampling interval per sensor. A sensor row has `sensor_id`, `asset_id`, `asset_type`, `metric` and `unit`. Module B labels say whether a leak is active, not which type of anomaly it is. Sections 2 and 4 match the files.

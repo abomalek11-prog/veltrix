@@ -36,6 +36,12 @@ veltrix-pump-failure:
 veltrix-leak-detector:
   absolute:
     - {metric: test_event_recall, op: ">=", value: 0.80}
+    # Recall over all leaks is partly luck: a gradual leak lasts weeks, and
+    # alarms at random times find most of them (docs/17). Bursts are short, so
+    # their recall is earned. The share of hours in alarm stops a detector that
+    # passes the other rules by alarming most of the time.
+    - {metric: test_burst_recall, op: ">=", value: 0.90}
+    - {metric: test_alarm_hours_share, op: "<=", value: 0.10}
     # Operational budget is 1 false episode per zone-month (configs/anomaly.yaml);
     # a 50 % margin, the same rule as the pump model, because the threshold is
     # calibrated on one validation year.

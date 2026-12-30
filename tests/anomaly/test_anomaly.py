@@ -117,10 +117,44 @@ def test_evaluate_alarms_detection_delay_and_false_alarm_cause():
         "events": 1,
         "detected": 1,
         "recall": 1.0,
-        "median_delay_h": 2.0,
+        "median_delay_h": 3.0,  # the alarm of hour 12:00 exists at 13:00, 3 h after 10:00
     }
     assert r["episodes"] == 2 and r["false_episodes"] == 1
     assert r["false_alarm_causes"] == {"sensor_fault": 1}
+    assert r["alarm_hours_share"] == round(5 / 240, 4)
+    # 10 days minus the leak (10 h) and its grace period (24 h) can hold a false alarm.
+    free_months = (240 - 34) / 730.5
+    assert r["false_alarms_per_leak_free_zone_month"] == pytest.approx(1 / free_months, abs=1e-3)
+    assert r["false_alarms_per_zone_month"] < r["false_alarms_per_leak_free_zone_month"]
+
+
+def test_chance_level_shows_what_a_recall_is_worth():
+    """A long leak is found by alarms at any time; a short one only by a timed alarm."""
+    frame = _frame(days=100)
+    events = pd.DataFrame(
+        [
+            ("G1", "leak_gradual", "Z1", ts("2024-01-10"), ts("2024-03-10"), 5.0),
+            ("B1", "leak_burst", "Z1", ts("2024-03-20 10:00"), ts("2024-03-20 14:00"), 30.0),
+        ],
+        columns=EV_COLS,
+    )
+    alarm = np.zeros(len(frame), dtype=bool)
+    alarm[(frame["hour"] >= ts("2024-02-01")) & (frame["hour"] < ts("2024-02-01 06:00"))] = True
+    alarm[frame["hour"] == ts("2024-03-20 10:00")] = True
+    r = evaluate_alarms(frame, alarm, events, {"Z1": ["Z1"]}, chance_shifts=300)
+    gradual, burst = r["by_type"]["leak_gradual"], r["by_type"]["leak_burst"]
+    assert gradual["recall"] == burst["recall"] == 1.0
+    assert gradual["chance_recall"] > 0.5 and gradual["chance_p"] > 0.5  # proves little
+    assert burst["chance_recall"] < 0.1 and burst["chance_p"] < 0.1  # proves a lot
+    assert r["burst_recall"] == 1.0
+
+    always = evaluate_alarms(
+        frame, np.ones(len(frame), bool), events, {"Z1": ["Z1"]}, chance_shifts=20
+    )
+    # The episode metrics call this detector perfect. Only these two numbers object.
+    assert always["event_recall"] == 1.0 and always["false_episodes"] == 0
+    assert always["alarm_hours_share"] == 1.0
+    assert always["by_type"]["leak_burst"]["chance_p"] == 1.0
 
 
 def test_leak_active_marks_overlapping_hours():
